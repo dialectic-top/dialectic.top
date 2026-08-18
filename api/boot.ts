@@ -12,6 +12,29 @@ const app = new Hono<{ Bindings: HttpBindings }>();
 
 app.use(bodyLimit({ maxSize: 50 * 1024 * 1024 }));
 app.get(Paths.oauthCallback, createOAuthCallbackHandler());
+
+// Diagnostic: reports database reachability and schema state.
+app.get("/api/health", async (c) => {
+  const report: Record<string, unknown> = { ok: false, ts: Date.now() };
+  try {
+    const { getDb } = await import("./queries/connection");
+    const { sql } = await import("drizzle-orm");
+    const db = getDb();
+    await db.execute(sql`SELECT 1`);
+    report.dbConnect = true;
+    const tables = await db.execute(
+      sql`SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE()`,
+    );
+    report.tables = ((tables[0] as unknown as Array<Record<string, string>>) ?? []).map(
+      (r) => r.table_name ?? r.TABLE_NAME,
+    );
+    report.ok = true;
+  } catch (err) {
+    report.dbConnect = false;
+    report.error = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+  }
+  return c.json(report, report.ok ? 200 : 500);
+});
 app.use("/api/trpc/*", async (c) => {
   return fetchRequestHandler({
     endpoint: "/api/trpc",
