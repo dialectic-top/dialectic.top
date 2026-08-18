@@ -1,0 +1,173 @@
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
+
+export type Lang = "zh" | "en";
+
+const dict = {
+  "nav.index": { zh: "议题索引", en: "Index" },
+  "nav.manifesto": { zh: "方法", en: "Method" },
+  "nav.new": { zh: "发起议题", en: "New Debate" },
+  "nav.login": { zh: "登录", en: "Sign in" },
+  "nav.logout": { zh: "退出", en: "Sign out" },
+  "nav.tagline": { zh: "辩证场", en: "The Arena" },
+
+  "hero.kicker": { zh: "一个观点的辩证社区", en: "A community for the dialectic of ideas" },
+  "hero.line1": { zh: "一切观点", en: "Every thesis" },
+  "hero.line2": { zh: "皆有反面。", en: "invites its antithesis." },
+  "hero.sub": {
+    zh: "在这里，每个命题都同时接受正方的建构与反方的诘难，直到一个更稳固的合题浮现。",
+    en: "Here, every proposition is built up by its defenders and torn at by its challengers — until a sturdier synthesis emerges.",
+  },
+  "hero.cta.browse": { zh: "进入议题", en: "Enter the debates" },
+  "hero.cta.new": { zh: "发起议题", en: "Start a debate" },
+
+  "step.thesis": { zh: "正题", en: "Thesis" },
+  "step.thesis.desc": { zh: "提出你的命题", en: "A claim is made" },
+  "step.antithesis": { zh: "反题", en: "Antithesis" },
+  "step.antithesis.desc": { zh: "遭遇它的否定", en: "It meets its negation" },
+  "step.synthesis": { zh: "合题", en: "Synthesis" },
+  "step.synthesis.desc": { zh: "扬弃之后，保留真义", en: "What survives both" },
+
+  "stats.topics": { zh: "进行中的议题", en: "Open debates" },
+  "stats.arguments": { zh: "正反论证", en: "Arguments" },
+  "stats.endorsements": { zh: "认同之印", en: "Seals of assent" },
+
+  "index.title": { zh: "议题索引", en: "The Index" },
+  "index.sub": {
+    zh: "按时间倒序排列。点击进入任意一场辩证。",
+    en: "Newest first. Enter any debate below.",
+  },
+  "index.empty": {
+    zh: "还没有议题。成为第一个发起辩证的人。",
+    en: "No debates yet. Be the first to open one.",
+  },
+  "index.col.debate": { zh: "议题", en: "Debate" },
+  "index.col.sides": { zh: "正 / 反 / 合", en: "Th / An / Sy" },
+  "index.col.seals": { zh: "认同", en: "Seals" },
+  "index.col.by": { zh: "发起者", en: "Opened by" },
+
+  "side.thesis": { zh: "正方", en: "Thesis" },
+  "side.antithesis": { zh: "反方", en: "Antithesis" },
+  "side.synthesis": { zh: "合题", en: "Synthesis" },
+  "side.thesis.hint": { zh: "为之辩护的论证", en: "Arguments in defence" },
+  "side.antithesis.hint": { zh: "对它发起的诘难", en: "Arguments against" },
+  "side.synthesis.hint": { zh: "超越对立的更高解答", en: "Resolutions beyond the opposition" },
+
+  "endorse": { zh: "认同", en: "Endorse" },
+  "endorsed": { zh: "已认同", en: "Endorsed" },
+
+  "topic.back": { zh: "返回索引", en: "Back to index" },
+  "topic.context": { zh: "背景", en: "Context" },
+  "topic.arena": { zh: "辩证场", en: "The Arena" },
+  "topic.notfound": { zh: "议题不存在。", en: "This debate does not exist." },
+  "topic.empty.thesis": { zh: "正方尚未发言。", en: "No defence yet." },
+  "topic.empty.antithesis": { zh: "反方尚未发难。", en: "No challenge yet." },
+  "topic.empty.synthesis": { zh: "尚无合题浮现。", en: "No synthesis has emerged." },
+
+  "compose.title": { zh: "加入辩证", en: "Join the debate" },
+  "compose.side": { zh: "立场", en: "Side" },
+  "compose.placeholder": {
+    zh: "写下你的论证。言之有物，直面反方。",
+    en: "State your argument. Be concrete; face the opposition.",
+  },
+  "compose.submit": { zh: "发表论证", en: "Publish argument" },
+  "compose.submitting": { zh: "发表中…", en: "Publishing…" },
+  "compose.login": {
+    zh: "登录后即可发表论证、落下认同之印。",
+    en: "Sign in to argue and press your seal.",
+  },
+  "compose.login.cta": { zh: "使用 Kimi 登录", en: "Sign in with Kimi" },
+
+  "new.title": { zh: "发起议题", en: "Open a debate" },
+  "new.sub": {
+    zh: "提出一个值得争论的命题。好的议题没有显而易见的答案。",
+    en: "Pose a proposition worth fighting over. A good debate has no obvious answer.",
+  },
+  "new.field.title": { zh: "命题", en: "Proposition" },
+  "new.field.title.ph": { zh: "例如：人工智能会取代创造性工作吗？", en: "e.g. Will AI replace creative work?" },
+  "new.field.category": { zh: "领域", en: "Domain" },
+  "new.field.context": { zh: "背景（可选）", en: "Context (optional)" },
+  "new.field.context.ph": {
+    zh: "补充背景、定义术语、划定争论的边界。",
+    en: "Give background, define terms, mark the boundaries of the dispute.",
+  },
+  "new.submit": { zh: "发布议题", en: "Publish debate" },
+  "new.submitting": { zh: "发布中…", en: "Publishing…" },
+  "new.error": { zh: "发布失败，请重试。", en: "Failed to publish. Try again." },
+
+  "cat.general": { zh: "综合", en: "General" },
+  "cat.tech": { zh: "技术", en: "Technology" },
+  "cat.society": { zh: "社会", en: "Society" },
+  "cat.economy": { zh: "经济", en: "Economy" },
+  "cat.ethics": { zh: "伦理", en: "Ethics" },
+  "cat.art": { zh: "艺术", en: "Art" },
+  "cat.science": { zh: "科学", en: "Science" },
+
+  "manifesto.kicker": { zh: "我们的方法", en: "The Method" },
+  "manifesto.title": { zh: "真理不惧诘难。", en: "Truth does not fear the challenge." },
+  "manifesto.1.t": { zh: "凡命题，必受诘问", en: "Every claim is questioned" },
+  "manifesto.1.d": {
+    zh: "没有观点因权威而豁免。每个正题都必须直面它最强的反题。",
+    en: "No idea is exempt by authority. Every thesis must face its strongest antithesis.",
+  },
+  "manifesto.2.t": { zh: "凡论证，皆可印证", en: "Every argument can be sealed" },
+  "manifesto.2.d": {
+    zh: "认同不是点赞，而是一枚审慎的印——只为真正说服你的论证落下。",
+    en: "Assent is not a like but a careful seal — pressed only for the argument that truly convinced you.",
+  },
+  "manifesto.3.t": { zh: "凡对立，终求合题", en: "Every opposition seeks its synthesis" },
+  "manifesto.3.d": {
+    zh: "辩证的目的不是胜负，而是扬弃：在对立之上，保留双方的真义。",
+    en: "The point is not victory but sublation — preserving what is true on both sides, one level up.",
+  },
+
+  "footer.line": {
+    zh: "dialectic.top — 观点在此相遇、相撞、相生。",
+    en: "dialectic.top — where ideas meet, collide, and give birth.",
+  },
+  "footer.right": { zh: "以辩证为法", en: "By dialectic alone" },
+
+  "common.loading": { zh: "载入中…", en: "Loading…" },
+  "common.anonymous": { zh: "匿名", en: "Anonymous" },
+} as const;
+
+export type DictKey = keyof typeof dict;
+
+type I18nCtx = {
+  lang: Lang;
+  setLang: (l: Lang) => void;
+  t: (key: DictKey) => string;
+};
+
+const Ctx = createContext<I18nCtx | null>(null);
+
+export function I18nProvider({ children }: { children: ReactNode }) {
+  const [lang, setLangState] = useState<Lang>(() => {
+    const saved = localStorage.getItem("dialectic.lang");
+    return saved === "en" ? "en" : "zh";
+  });
+
+  const setLang = (l: Lang) => {
+    setLangState(l);
+    localStorage.setItem("dialectic.lang", l);
+  };
+
+  useEffect(() => {
+    document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+  }, [lang]);
+
+  const t = (key: DictKey) => dict[key][lang];
+
+  return <Ctx.Provider value={{ lang, setLang, t }}>{children}</Ctx.Provider>;
+}
+
+export function useI18n() {
+  const ctx = useContext(Ctx);
+  if (!ctx) throw new Error("useI18n must be used within I18nProvider");
+  return ctx;
+}

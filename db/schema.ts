@@ -5,7 +5,8 @@ import {
   varchar,
   text,
   timestamp,
-  // bigint,
+  bigint,
+  uniqueIndex,
 } from "drizzle-orm/mysql-core";
 
 export const users = mysqlTable("users", {
@@ -26,15 +27,44 @@ export const users = mysqlTable("users", {
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 
-// TODO: Add your tables here. See docs/Database.md for schema examples and patterns.
-//
-// Example:
-// export const posts = mysqlTable("posts", {
-//   id: serial("id").primaryKey(),
-//   title: varchar("title", { length: 255 }).notNull(),
-//   content: text("content"),
-//   createdAt: timestamp("created_at").notNull().defaultNow(),
-// });
-//
-// Note: FK columns referencing a serial() PK must use:
-//   bigint("columnName", { mode: "number", unsigned: true }).notNull()
+// ---------------------------------------------------------------------------
+// Dialectic — debate domain
+// ---------------------------------------------------------------------------
+
+export const topics = mysqlTable("topics", {
+  id: serial("id").primaryKey(),
+  title: varchar("title", { length: 255 }).notNull(),
+  context: text("context"),
+  category: varchar("category", { length: 40 }).notNull().default("general"),
+  authorId: bigint("authorId", { mode: "number", unsigned: true }).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type Topic = typeof topics.$inferSelect;
+export type InsertTopic = typeof topics.$inferInsert;
+
+export const debateArguments = mysqlTable("debate_arguments", {
+  id: serial("id").primaryKey(),
+  topicId: bigint("topicId", { mode: "number", unsigned: true }).notNull(),
+  side: mysqlEnum("side", ["thesis", "antithesis", "synthesis"]).notNull(),
+  body: text("body").notNull(),
+  authorId: bigint("authorId", { mode: "number", unsigned: true }).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type DebateArgument = typeof debateArguments.$inferSelect;
+export type InsertDebateArgument = typeof debateArguments.$inferInsert;
+
+export const endorsements = mysqlTable(
+  "endorsements",
+  {
+    id: serial("id").primaryKey(),
+    argumentId: bigint("argumentId", { mode: "number", unsigned: true })
+      .notNull(),
+    userId: bigint("userId", { mode: "number", unsigned: true }).notNull(),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex("endorsements_argument_user").on(t.argumentId, t.userId)],
+);
+
+export type Endorsement = typeof endorsements.$inferSelect;

@@ -5,6 +5,14 @@ module.exports = {
   theme: {
     extend: {
       colors: {
+        paper: "hsl(var(--paper))",
+        "paper-deep": "hsl(var(--paper-deep))",
+        ink: "hsl(var(--ink))",
+        "ink-2": "hsl(var(--ink-2))",
+        "ink-3": "hsl(var(--ink-3))",
+        seal: "hsl(var(--seal))",
+        "seal-deep": "hsl(var(--seal-deep))",
+        line: "hsl(var(--line))",
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
@@ -48,6 +56,18 @@ module.exports = {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
         },
+      },
+      fontFamily: {
+        serif: ["Spectral", "Noto Serif SC", "Songti SC", "SimSun", "serif"],
+        sans: [
+          "-apple-system",
+          "BlinkMacSystemFont",
+          "Segoe UI",
+          "PingFang SC",
+          "Hiragino Sans GB",
+          "Microsoft YaHei",
+          "sans-serif",
+        ],
       },
       borderRadius: {
         xl: "calc(var(--radius) + 4px)",

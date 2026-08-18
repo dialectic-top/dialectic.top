@@ -29,6 +29,18 @@ if (env.isProduction) {
   const { serveStaticFiles } = await import("./lib/vite");
   serveStaticFiles(app);
 
+  // Idempotent bootstrap: create tables on first boot if missing,
+  // then seed demo debates if the arena is empty. Fail-soft: if the
+  // database is briefly unreachable, still serve the frontend.
+  try {
+    const { ensureSchema } = await import("./ensure-schema");
+    await ensureSchema();
+    const { seedDemoIfEmpty } = await import("./seed-demo");
+    await seedDemoIfEmpty();
+  } catch (err) {
+    console.error("[bootstrap] database bootstrap failed:", err);
+  }
+
   const port = parseInt(process.env.PORT || "3000");
   serve({ fetch: app.fetch, port }, () => {
     console.log(`Server running on http://localhost:${port}/`);

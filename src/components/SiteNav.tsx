@@ -1,0 +1,100 @@
+import { Link, useNavigate } from "react-router";
+import { useAuth } from "@/hooks/useAuth";
+import { useI18n } from "@/i18n";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
+export function SiteNav() {
+  const { t, lang, setLang } = useI18n();
+  const { user, isAuthenticated, isLoading, logout } = useAuth();
+  const navigate = useNavigate();
+
+  return (
+    <header className="hairline-b sticky top-0 z-40 bg-paper/95 backdrop-blur-sm">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-5">
+        <Link to="/" className="group flex items-center gap-3">
+          <span className="flex h-7 w-7 items-center justify-center bg-ink font-serif text-[15px] font-bold text-paper transition-colors group-hover:bg-seal">
+            辩
+          </span>
+          <span className="leading-none">
+            <span className="block text-[11px] font-semibold uppercase tracking-[0.28em]">
+              dialectic.top
+            </span>
+            <span className="label-zh mt-0.5 text-[11px] text-ink-3">
+              {t("nav.tagline")}
+            </span>
+          </span>
+        </Link>
+
+        <nav className="flex items-center gap-5">
+          <Link
+            to="/#index"
+            className="hidden text-[12px] font-medium uppercase tracking-[0.18em] text-ink-2 transition-colors hover:text-seal sm:block"
+          >
+            {t("nav.index")}
+          </Link>
+          <Link
+            to="/#method"
+            className="hidden text-[12px] font-medium uppercase tracking-[0.18em] text-ink-2 transition-colors hover:text-seal sm:block"
+          >
+            {t("nav.manifesto")}
+          </Link>
+          <button
+            onClick={() => setLang(lang === "zh" ? "en" : "zh")}
+            className="border border-line px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-2 transition-colors hover:border-ink hover:text-ink"
+          >
+            {lang === "zh" ? "EN" : "中"}
+          </button>
+          <Link
+            to="/new"
+            className="hidden bg-ink px-3 py-1.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-paper transition-colors hover:bg-seal sm:block"
+          >
+            {t("nav.new")}
+          </Link>
+
+          {isLoading ? (
+            <span className="h-6 w-14 animate-pulse bg-paper-deep" />
+          ) : isAuthenticated && user ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger className="flex items-center gap-2 outline-none">
+                {user.avatar ? (
+                  <img
+                    src={user.avatar}
+                    alt=""
+                    className="h-6 w-6 rounded-full border border-line"
+                  />
+                ) : (
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-seal font-serif text-[11px] text-paper">
+                    {(user.name ?? "?").slice(0, 1)}
+                  </span>
+                )}
+                <span className="max-w-[90px] truncate text-[12px] font-medium text-ink-2">
+                  {user.name ?? t("common.anonymous")}
+                </span>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="rounded-none border-line bg-paper">
+                <DropdownMenuItem
+                  className="cursor-pointer text-[13px]"
+                  onSelect={() => logout()}
+                >
+                  {t("nav.logout")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <button
+              onClick={() => navigate("/login")}
+              className="text-[12px] font-semibold uppercase tracking-[0.14em] text-seal underline-offset-4 hover:underline"
+            >
+              {t("nav.login")}
+            </button>
+          )}
+        </nav>
+      </div>
+    </header>
+  );
+}

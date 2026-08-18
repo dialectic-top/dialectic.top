@@ -12,3 +12,17 @@ export const Paths = {
   login: "/login",
   oauthCallback: "/api/oauth/callback",
 } as const;
+
+export const TopicCategories = [
+  "general",
+  "tech",
+  "society",
+  "economy",
+  "ethics",
+  "art",
+  "science",
+] as const;
+export type TopicCategory = (typeof TopicCategories)[number];
+
+export const ArgumentSides = ["thesis", "antithesis", "synthesis"] as const;
+export type ArgumentSide = (typeof ArgumentSides)[number];
