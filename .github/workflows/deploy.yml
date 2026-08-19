@@ -17,7 +17,8 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          # wrangler 4.x 要求 Node >= 22
+          node-version: 22
           cache: npm
 
       - run: npm ci
@@ -37,11 +38,13 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # 必须 4.x：wrangler 3.90 不认识 [assets] binding / run_worker_first
+          wranglerVersion: "4.124.0"
           quiet: false
 
       # wrangler.toml 不能放敏感值；APP_SECRET 以 secret binding 形式注入。
       - name: Inject APP_SECRET binding
-        run: echo "$APP_SECRET" | npx wrangler secret put APP_SECRET --name dialectic
+        run: echo "$APP_SECRET" | npx wrangler@4.124.0 secret put APP_SECRET --name dialectic
         env:
           APP_SECRET: ${{ secrets.APP_SECRET }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

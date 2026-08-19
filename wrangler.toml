@@ -3,10 +3,9 @@ account_id = "7a2172e4dbc21bd9dc290c94e85a081c"
 main = "dist-worker/worker.js"
 compatibility_date = "2026-08-19"
 
-# 自定义域名（zone 已在账户中且为 active，wrangler deploy 时自动挂载）。
-routes = [
-  { pattern = "dialectic.top", custom_domain = true },
-]
+# 自定义域名 dialectic.top 已在账户级挂载到本 Worker（Workers Domains，挂载
+# 关系跨部署持久存在），不在此处用 routes 声明：这样 CI 令牌无需 Zone/路由
+# 权限，也避免 wrangler 对已存在域名重复挂载报错导致部署步骤失败。
 
 # 前端静态资源（Workers Static Assets）。
 # /api/* 直接进入 Worker；其余路径由静态资源处理，未命中时回退到
