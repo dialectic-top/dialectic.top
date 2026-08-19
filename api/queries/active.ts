@@ -1,16 +1,30 @@
-import "dotenv/config";
 import * as mysqlSchema from "@db/schema";
 import * as sqliteSchema from "@db/schema-sqlite";
+import { env } from "../lib/env";
+
+/**
+ * Compile-time dialect pin, defined only by the Cloudflare Workers bundle
+ * (scripts/build-worker.mjs). It must be a build-time constant because this
+ * module selects `schema` at evaluation time, while Worker env bindings are
+ * only installed per-request — too late for module-level initializers.
+ * Declared (not defined) here so Node builds keep working untouched.
+ */
+declare const __WORKER_DB_DRIVER__: string | undefined;
 
 /**
  * Dialect switch. Default is the platform MySQL/TiDB. Set DB_DRIVER=sqlite
  * (or DATABASE_URL=sqlite:/path) to run on a local SQLite file — used for
- * testing while the platform database is unreachable.
+ * testing while the platform database is unreachable. The Cloudflare Workers
+ * deployment pins the driver at build time: the D1 driver speaks the SQLite
+ * dialect, so all query code paths stay identical.
  */
 export function isSqlite(): boolean {
+  if (typeof __WORKER_DB_DRIVER__ !== "undefined") {
+    return __WORKER_DB_DRIVER__ === "sqlite";
+  }
   return (
-    process.env.DB_DRIVER === "sqlite" ||
-    (process.env.DATABASE_URL ?? "").startsWith("sqlite:")
+    env.dbDriver === "sqlite" ||
+    (env.databaseUrl ?? "").startsWith("sqlite:")
   );
 }
 

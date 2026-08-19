@@ -23,9 +23,11 @@ app.get("/api/health", async (c) => {
     const db = getDb();
     let tableRows: Array<Record<string, string>>;
     if (isSqlite()) {
-      (db as any).run(sql`SELECT 1`);
+      // await is a no-op for the sync better-sqlite3 driver and required
+      // for the async D1 driver used on Cloudflare Workers.
+      await (db as any).run(sql`SELECT 1`);
       report.driver = "sqlite";
-      tableRows = (db as any).all(
+      tableRows = await (db as any).all(
         sql`SELECT name FROM sqlite_master WHERE type = 'table'`,
       );
     } else {
@@ -59,7 +61,13 @@ app.all("/api/*", (c) => c.json({ error: "Not Found" }, 404));
 
 export default app;
 
-if (env.isProduction) {
+// Defined only by the Cloudflare Workers bundle (scripts/build-worker.mjs).
+// The inline typeof check folds to `if (false ...)` there, so the bundler
+// drops this whole Node-only block — including its dynamic imports of
+// @hono/node-server, fs and the native better-sqlite3 driver.
+declare const __WORKER_BUILD__: boolean | undefined;
+
+if (typeof __WORKER_BUILD__ === "undefined" && env.isProduction) {
   const { serve } = await import("@hono/node-server");
   const { serveStaticFiles } = await import("./lib/vite");
   serveStaticFiles(app);

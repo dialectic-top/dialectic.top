@@ -14,7 +14,8 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:push": "drizzle-kit push"
+    "db:push": "drizzle-kit push",
+    "build:worker": "node scripts/build-worker.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.965.0",

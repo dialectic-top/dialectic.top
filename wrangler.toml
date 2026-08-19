@@ -1,0 +1,36 @@
+name = "dialectic"
+account_id = "7a2172e4dbc21bd9dc290c94e85a081c"
+main = "dist-worker/worker.js"
+compatibility_date = "2026-08-19"
+
+# 自定义域名（zone 已在账户中且为 active，wrangler deploy 时自动挂载）。
+routes = [
+  { pattern = "dialectic.top", custom_domain = true },
+]
+
+# 前端静态资源（Workers Static Assets）。
+# /api/* 直接进入 Worker；其余路径由静态资源处理，未命中时回退到
+# index.html（SPA 客户端路由，如 /login、/topic/123）。
+[assets]
+directory = "./dist/public"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+# D1 数据库。database_id 在创建数据库后填入：
+#   npx wrangler d1 create dialectic-db
+[[d1_databases]]
+binding = "DB"
+database_name = "dialectic-db"
+database_id = "57a5a7be-8e28-40b8-a6b7-e1320775f602"
+
+# 非敏感环境变量。敏感值 APP_SECRET 用命令注入（不要写进文件）：
+#   npx wrangler secret put APP_SECRET
+[vars]
+APP_ID = "1a01509b-7a72-82c3-8000-00005d7e8454"
+KIMI_AUTH_URL = "https://auth.kimi.com"
+KIMI_OPEN_URL = "https://open.kimi.com"
+OWNER_UNION_ID = "d1q3sgljqed7ignv7cjg"
+DB_DRIVER = "sqlite"
+DATABASE_URL = "d1://local"
+NODE_ENV = "production"

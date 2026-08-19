@@ -35,6 +35,7 @@ db/migrations/*.sql
 *.tsbuildinfo
 # Build outputs
 dist/
+dist-worker/
 build/
 # Test coverage
 coverage/

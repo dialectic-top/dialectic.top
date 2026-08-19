@@ -1,0 +1,53 @@
+name: Deploy to Cloudflare
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-cloudflare
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      # VITE_* 是构建期内联到前端的公开值（APP_ID 本来就会出现在前端包里），
+      # 不属于敏感信息，直接写在 workflow 里；敏感值一律走 Secrets。
+      - name: Build frontend + bundle Worker
+        run: |
+          npm run build
+          npm run build:worker
+        env:
+          VITE_APP_ID: 1a01509b-7a72-82c3-8000-00005d7e8454
+          VITE_KIMI_AUTH_URL: https://auth.kimi.com
+
+      - name: Deploy to Cloudflare Workers
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          quiet: false
+
+      # wrangler.toml 不能放敏感值；APP_SECRET 以 secret binding 形式注入。
+      - name: Inject APP_SECRET binding
+        run: echo "$APP_SECRET" | npx wrangler secret put APP_SECRET --name dialectic
+        env:
+          APP_SECRET: ${{ secrets.APP_SECRET }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Smoke check
+        run: |
+          curl -fsS https://dialectic.top/api/health | grep -q '"ok":true'
+          echo "health check passed"
