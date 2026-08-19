@@ -33,3 +33,7 @@ OWNER_UNION_ID = "d1q3sgljqed7ignv7cjg"
 DB_DRIVER = "sqlite"
 DATABASE_URL = "d1://local"
 NODE_ENV = "production"
+# 可选：GitHub OAuth 登录。在 GitHub 创建 OAuth App（回调
+# https://dialectic.top/api/oauth/github/callback）后取消注释并填写；
+# 密钥用 `npx wrangler secret put GITHUB_CLIENT_SECRET` 注入。
+# GITHUB_CLIENT_ID = ""

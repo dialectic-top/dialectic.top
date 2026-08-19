@@ -11,6 +11,8 @@ export const ErrorMessages = {
 export const Paths = {
   login: "/login",
   oauthCallback: "/api/oauth/callback",
+  githubOauthStart: "/api/oauth/github",
+  githubOauthCallback: "/api/oauth/github/callback",
 } as const;
 
 export const TopicCategories = [

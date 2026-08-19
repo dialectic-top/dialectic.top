@@ -72,7 +72,9 @@ export default {
 
     const url = new URL(request.url);
     if (url.pathname.startsWith("/api/")) {
-      return app.fetch(request, bindings, ctx);
+      // ExecutionContextLike mirrors the Workers type without depending on
+      // @cloudflare/workers-types; Hono only uses waitUntil at runtime.
+      return app.fetch(request, bindings, ctx as never);
     }
 
     const assets = getRuntimeBinding<AssetsBinding>("ASSETS");

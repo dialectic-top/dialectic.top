@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS users (
 	name TEXT,
 	email TEXT,
 	avatar TEXT,
+	passwordHash TEXT,
 	role TEXT NOT NULL DEFAULT 'user',
 	createdAt INTEGER NOT NULL,
 	updatedAt INTEGER NOT NULL,

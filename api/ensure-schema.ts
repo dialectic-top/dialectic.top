@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { isSqlite } from "./queries/active";
 import { getDb } from "./queries/connection";
-import { SQLITE_DDL } from "./queries/sqlite-ddl";
+import { SQLITE_COLUMN_MIGRATIONS, SQLITE_DDL } from "./queries/sqlite-ddl";
 
 /**
  * Idempotent schema bootstrap for fresh databases.
@@ -16,7 +16,7 @@ import { SQLITE_DDL } from "./queries/sqlite-ddl";
  */
 const DDL = `
 CREATE TABLE IF NOT EXISTS \`users\` (
-	\`id\` serial AUTO_INCREMENT NOT NULL,
+	\`id\` bigint unsigned AUTO_INCREMENT NOT NULL,
 	\`unionId\` varchar(255) NOT NULL,
 	\`name\` varchar(255),
 	\`email\` varchar(320),
@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS \`users\` (
 	CONSTRAINT \`users_unionId_unique\` UNIQUE(\`unionId\`)
 );
 CREATE TABLE IF NOT EXISTS \`topics\` (
-	\`id\` serial AUTO_INCREMENT NOT NULL,
+	\`id\` bigint unsigned AUTO_INCREMENT NOT NULL,
 	\`title\` varchar(255) NOT NULL,
 	\`context\` text,
 	\`category\` varchar(40) NOT NULL DEFAULT 'general',
@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS \`topics\` (
 	CONSTRAINT \`topics_id\` PRIMARY KEY(\`id\`)
 );
 CREATE TABLE IF NOT EXISTS \`debate_arguments\` (
-	\`id\` serial AUTO_INCREMENT NOT NULL,
+	\`id\` bigint unsigned AUTO_INCREMENT NOT NULL,
 	\`topicId\` bigint unsigned NOT NULL,
 	\`side\` enum('thesis','antithesis','synthesis') NOT NULL,
 	\`body\` text NOT NULL,
@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS \`debate_arguments\` (
 	CONSTRAINT \`debate_arguments_id\` PRIMARY KEY(\`id\`)
 );
 CREATE TABLE IF NOT EXISTS \`endorsements\` (
-	\`id\` serial AUTO_INCREMENT NOT NULL,
+	\`id\` bigint unsigned AUTO_INCREMENT NOT NULL,
 	\`argumentId\` bigint unsigned NOT NULL,
 	\`userId\` bigint unsigned NOT NULL,
 	\`createdAt\` timestamp NOT NULL DEFAULT (now()),
@@ -69,5 +69,25 @@ export async function ensureSchema(): Promise<void> {
       await db.execute(sql.raw(stmt));
     }
   }
+  // Column-level upgrades for databases created before a column existed.
+  const colMigrations = isSqlite()
+    ? SQLITE_COLUMN_MIGRATIONS
+    : MYSQL_COLUMN_MIGRATIONS;
+  for (const stmt of colMigrations) {
+    try {
+      if (isSqlite()) {
+        (db as any).run(sql.raw(stmt));
+      } else {
+        await db.execute(sql.raw(stmt));
+      }
+    } catch {
+      // duplicate column — already migrated
+    }
+  }
   console.log("[ensure-schema] schema verified");
 }
+
+/** MySQL/MariaDB column upgrades (duplicate-column errors are caught). */
+const MYSQL_COLUMN_MIGRATIONS = [
+  "ALTER TABLE `users` ADD COLUMN `passwordHash` varchar(255)",
+];

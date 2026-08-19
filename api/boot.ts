@@ -6,12 +6,18 @@ import { appRouter } from "./router";
 import { createContext } from "./context";
 import { env } from "./lib/env";
 import { createOAuthCallbackHandler } from "./kimi/auth";
+import {
+  createGithubCallbackHandler,
+  createGithubStartHandler,
+} from "./local-auth";
 import { Paths } from "@contracts/constants";
 
 const app = new Hono<{ Bindings: HttpBindings }>();
 
 app.use(bodyLimit({ maxSize: 50 * 1024 * 1024 }));
 app.get(Paths.oauthCallback, createOAuthCallbackHandler());
+app.get(Paths.githubOauthStart, createGithubStartHandler());
+app.get(Paths.githubOauthCallback, createGithubCallbackHandler());
 
 // Diagnostic: reports database reachability and schema state.
 app.get("/api/health", async (c) => {

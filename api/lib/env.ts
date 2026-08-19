@@ -80,4 +80,10 @@ export const env = {
   get dbDriver() {
     return read("DB_DRIVER") ?? "";
   },
+  get githubClientId() {
+    return read("GITHUB_CLIENT_ID") ?? "";
+  },
+  get githubClientSecret() {
+    return read("GITHUB_CLIENT_SECRET") ?? "";
+  },
 };

@@ -11,6 +11,8 @@ export const users = sqliteTable("users", {
   name: text("name"),
   email: text("email"),
   avatar: text("avatar"),
+  // Only set for local username/password accounts (unionId = "local:<name>").
+  passwordHash: text("passwordHash"),
   role: text("role", { enum: ["user", "admin"] }).notNull().default("user"),
   createdAt: integer("createdAt", { mode: "timestamp_ms" })
     .notNull()

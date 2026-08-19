@@ -68,3 +68,42 @@ dialectic.top
 | `deploy/deploy.py` | 一键部署脚本（纯标准库） |
 
 原 Node 构建与运行方式（`npm run build` / `npm start`）不受影响。
+
+## 自部署登录：账号密码 + GitHub OAuth
+
+Kimi 登录的 OAuth 回调白名单由 Kimi 平台托管，仅覆盖平台预览/发布域名，
+**自部署域名（如 dialectic.top）无法使用 Kimi 登录**。自部署版本提供两种
+替代登录方式，数据都存在自己的数据库里：
+
+1. **账号密码注册/登录**（默认可用，零配置）：密码经 PBKDF2-SHA256
+   （10 万次迭代）加盐哈希后存 `users.passwordHash`，会话沿用 `kimi_sid`
+   JWT Cookie。本地账号的 `unionId` 为 `local:<用户名>`。
+2. **GitHub OAuth**（可选）：在 https://github.com/settings/developers
+   创建 OAuth App，回调地址填 `https://dialectic.top/api/oauth/github/callback`，
+   然后把密钥注入 Worker：
+
+   ```bash
+   npx wrangler secret put GITHUB_CLIENT_SECRET   # 粘贴 Client Secret
+   ```
+
+   `wrangler.toml` 的 `[vars]` 里再加上 `GITHUB_CLIENT_ID = "..."` 后重新部署，
+   登录页会自动出现 GitHub 按钮（未配置时自动隐藏）。
+
+### D1 迁移（已存在的库必须执行一次）
+
+`users` 表新增了 `passwordHash` 列。新库由 `deploy/d1-init.sql` 自带；
+**已有数据的库**执行：
+
+```bash
+npx wrangler d1 execute dialectic-db --remote --file=deploy/d1-migration-002-password.sql
+```
+
+（Worker 运行时也会自愈补列，此命令是部署期的正式途径。）
+
+## 改用 MySQL（Node 自部署）
+
+Node 运行时（`npm start`、Docker、VPS）默认使用 MySQL：在 `.env` 填
+`DATABASE_URL=mysql://user:pass@host:3306/dbname` 即可，首次启动自动建表
+（`ensure-schema`，含 `passwordHash` 列）。Cloudflare Workers 版仍用 D1；
+若要让 Worker 也连 MySQL，需要用 Cloudflare Hyperdrive 做连接代理
+（`wrangler hyperdrive create` 后把绑定加进 `wrangler.toml`），暂按 D1 交付。

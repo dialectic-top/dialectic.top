@@ -6,7 +6,7 @@ import * as schema from "@db/schema";
 import * as sqliteSchema from "@db/schema-sqlite";
 import * as relations from "@db/relations";
 import { isSqlite } from "./active";
-import { SQLITE_DDL } from "./sqlite-ddl";
+import { SQLITE_COLUMN_MIGRATIONS, SQLITE_DDL } from "./sqlite-ddl";
 
 const fullSchema = { ...schema, ...relations };
 
@@ -37,6 +37,14 @@ export function getDb(): MysqlDb {
       // multi-replica or have an ephemeral filesystem, so whichever process
       // ends up serving a request must guarantee its own schema.
       client.exec(SQLITE_DDL);
+      // Upgrade older database files with columns added after first release.
+      for (const stmt of SQLITE_COLUMN_MIGRATIONS) {
+        try {
+          client.exec(stmt);
+        } catch {
+          // duplicate column — already migrated
+        }
+      }
       sqliteInstance = drizzleSqlite(client, { schema: sqliteSchema });
       console.log(`[db] using SQLite at ${file}`);
       // Same rationale for demo content: seed this file if it is empty.

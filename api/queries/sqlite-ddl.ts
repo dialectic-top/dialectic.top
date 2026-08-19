@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS users (
 	name TEXT,
 	email TEXT,
 	avatar TEXT,
+	passwordHash TEXT,
 	role TEXT NOT NULL DEFAULT 'user',
 	createdAt INTEGER NOT NULL,
 	updatedAt INTEGER NOT NULL,
@@ -35,3 +36,12 @@ CREATE TABLE IF NOT EXISTS endorsements (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS endorsements_argument_user ON endorsements(argumentId, userId);
 `;
+
+/**
+ * Column-level upgrades for databases created before a column existed.
+ * SQLite has no "ADD COLUMN IF NOT EXISTS"; run each statement and ignore
+ * the "duplicate column name" error.
+ */
+export const SQLITE_COLUMN_MIGRATIONS = [
+  `ALTER TABLE users ADD COLUMN passwordHash TEXT`,
+];
