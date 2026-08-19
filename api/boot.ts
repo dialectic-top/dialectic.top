@@ -18,15 +18,27 @@ app.get("/api/health", async (c) => {
   const report: Record<string, unknown> = { ok: false, ts: Date.now() };
   try {
     const { getDb } = await import("./queries/connection");
+    const { isSqlite } = await import("./queries/active");
     const { sql } = await import("drizzle-orm");
     const db = getDb();
-    await db.execute(sql`SELECT 1`);
+    let tableRows: Array<Record<string, string>>;
+    if (isSqlite()) {
+      (db as any).run(sql`SELECT 1`);
+      report.driver = "sqlite";
+      tableRows = (db as any).all(
+        sql`SELECT name FROM sqlite_master WHERE type = 'table'`,
+      );
+    } else {
+      await db.execute(sql`SELECT 1`);
+      report.driver = "mysql";
+      const tables = await db.execute(
+        sql`SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE()`,
+      );
+      tableRows = tables[0] as unknown as Array<Record<string, string>>;
+    }
     report.dbConnect = true;
-    const tables = await db.execute(
-      sql`SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE()`,
-    );
-    report.tables = ((tables[0] as unknown as Array<Record<string, string>>) ?? []).map(
-      (r) => r.table_name ?? r.TABLE_NAME,
+    report.tables = (tableRows ?? []).map(
+      (r) => r.table_name ?? r.TABLE_NAME ?? r.name,
     );
     report.ok = true;
   } catch (err) {

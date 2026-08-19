@@ -1,5 +1,5 @@
 import { eq, sql } from "drizzle-orm";
-import * as schema from "@db/schema";
+import { isSqlite, schema } from "./queries/active";
 import { getDb } from "./queries/connection";
 
 const { users, topics, debateArguments, endorsements } = schema;
@@ -88,12 +88,25 @@ const DEMO_TOPICS = [
 
 const CHORUS = ["逍遥游", "Sophia", "谷子", "Maxwell", "阿莱夫", "井底之蛙", "Dynamo", "半山"];
 
+/** mysql2 returns { insertId }, better-sqlite3 returns { lastInsertRowid }. */
+function insertIdOf(res: unknown): number {
+  const r = res as { insertId?: number | bigint; lastInsertRowid?: number | bigint };
+  return Number(r.insertId ?? r.lastInsertRowid ?? 0);
+}
+
 async function ensureUser(unionId: string, name: string): Promise<number> {
   const db = getDb();
-  await db
-    .insert(users)
-    .values({ unionId, name, role: "user" })
-    .onDuplicateKeyUpdate({ set: { name } });
+  if (isSqlite()) {
+    await (db as any)
+      .insert(users)
+      .values({ unionId, name, role: "user" })
+      .onConflictDoUpdate({ target: users.unionId, set: { name } });
+  } else {
+    await db
+      .insert(users)
+      .values({ unionId, name, role: "user" })
+      .onDuplicateKeyUpdate({ set: { name } });
+  }
   const [row] = await db
     .select({ id: users.id })
     .from(users)
@@ -102,8 +115,24 @@ async function ensureUser(unionId: string, name: string): Promise<number> {
   return Number(row.id);
 }
 
-/** Seed demo debates only when the topics table is empty. Safe to call repeatedly. */
-export async function seedDemoIfEmpty(): Promise<void> {
+let seedingPromise: Promise<void> | null = null;
+
+/**
+ * Seed demo debates only when the topics table is empty. Safe to call
+ * repeatedly and concurrently — concurrent callers share one in-flight run,
+ * so boot-time and connection-time triggers cannot double-seed.
+ */
+export function seedDemoIfEmpty(): Promise<void> {
+  if (!seedingPromise) {
+    seedingPromise = doSeedIfEmpty().catch((err) => {
+      seedingPromise = null; // allow retry after a failure
+      throw err;
+    });
+  }
+  return seedingPromise;
+}
+
+async function doSeedIfEmpty(): Promise<void> {
   const db = getDb();
 
   const [row] = await db
@@ -118,27 +147,34 @@ export async function seedDemoIfEmpty(): Promise<void> {
   }
 
   for (const t of DEMO_TOPICS) {
-    const [res] = await db.insert(topics).values({
+    const res = await db.insert(topics).values({
       title: t.title,
       category: t.category,
       context: t.context,
       authorId,
     });
-    const topicId = Number((res as { insertId: number | bigint }).insertId);
+    const topicId = insertIdOf(res);
 
     for (const arg of t.args) {
-      const [argRes] = await db.insert(debateArguments).values({
+      const argRes = await db.insert(debateArguments).values({
         topicId,
         side: arg.side,
         body: arg.body,
         authorId,
       });
-      const argumentId = Number((argRes as { insertId: number | bigint }).insertId);
+      const argumentId = insertIdOf(argRes);
       for (let k = 0; k < Math.min(arg.seals, chorusIds.length); k++) {
-        await db
-          .insert(endorsements)
-          .values({ argumentId, userId: chorusIds[k] })
-          .onDuplicateKeyUpdate({ set: { argumentId } });
+        if (isSqlite()) {
+          await (db as any)
+            .insert(endorsements)
+            .values({ argumentId, userId: chorusIds[k] })
+            .onConflictDoNothing();
+        } else {
+          await db
+            .insert(endorsements)
+            .values({ argumentId, userId: chorusIds[k] })
+            .onDuplicateKeyUpdate({ set: { argumentId } });
+        }
       }
     }
   }

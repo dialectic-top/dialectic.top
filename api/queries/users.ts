@@ -1,14 +1,17 @@
 import { eq } from "drizzle-orm";
-import * as schema from "@db/schema";
+import { schema } from "./active";
+import { isSqlite } from "./active";
 import type { InsertUser } from "@db/schema";
 import { getDb } from "./connection";
 import { env } from "../lib/env";
 
+const { users } = schema;
+
 export async function findUserByUnionId(unionId: string) {
   const rows = await getDb()
     .select()
-    .from(schema.users)
-    .where(eq(schema.users.unionId, unionId))
+    .from(users)
+    .where(eq(users.unionId, unionId))
     .limit(1);
   return rows.at(0);
 }
@@ -29,8 +32,17 @@ export async function upsertUser(data: InsertUser) {
     updateSet.role = "admin";
   }
 
+  if (isSqlite()) {
+    // SQLite dialect: upsert via ON CONFLICT.
+    await (getDb() as any)
+      .insert(users)
+      .values(values)
+      .onConflictDoUpdate({ target: users.unionId, set: updateSet });
+    return;
+  }
+
   await getDb()
-    .insert(schema.users)
+    .insert(users)
     .values(values)
     .onDuplicateKeyUpdate({ set: updateSet });
 }

@@ -122,7 +122,12 @@ export function createOAuthCallbackHandler() {
       return c.redirect("/", 302);
     } catch (error) {
       console.error("[OAuth] Callback failed", error);
-      return c.json({ error: "OAuth callback failed" }, 500);
+      // Bounce back to the login page with the cause, so the user can retry
+      // immediately instead of staring at a dead JSON page. Authorization
+      // codes are single-use and short-lived — a retry must start fresh.
+      const detail =
+        error instanceof Error ? error.message : String(error);
+      return c.redirect(`/login?error=${encodeURIComponent(detail)}`, 302);
     }
   };
 }

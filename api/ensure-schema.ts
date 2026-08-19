@@ -1,5 +1,7 @@
 import { sql } from "drizzle-orm";
+import { isSqlite } from "./queries/active";
 import { getDb } from "./queries/connection";
+import { SQLITE_DDL } from "./queries/sqlite-ddl";
 
 /**
  * Idempotent schema bootstrap for fresh databases.
@@ -8,6 +10,9 @@ import { getDb } from "./queries/connection";
  * the very first production boot (when no migration has been applied yet),
  * we create the tables if — and only if — they are missing. All statements
  * are IF NOT EXISTS, so this never conflicts with drizzle-kit push/migrate.
+ *
+ * In SQLite mode the schema is additionally created at connection time (see
+ * api/queries/connection.ts), so this boot pass is just a warm-up.
  */
 const DDL = `
 CREATE TABLE IF NOT EXISTS \`users\` (
@@ -53,10 +58,16 @@ CREATE TABLE IF NOT EXISTS \`endorsements\` (
 
 export async function ensureSchema(): Promise<void> {
   const db = getDb();
-  for (const stmt of DDL.split(";")
+  const ddl = isSqlite() ? SQLITE_DDL : DDL;
+  for (const stmt of ddl.split(";")
     .map((s) => s.trim())
     .filter(Boolean)) {
-    await db.execute(sql.raw(stmt));
+    if (isSqlite()) {
+      // better-sqlite3 driver: synchronous .run() instead of .execute()
+      (db as any).run(sql.raw(stmt));
+    } else {
+      await db.execute(sql.raw(stmt));
+    }
   }
   console.log("[ensure-schema] schema verified");
 }

@@ -1,5 +1,5 @@
 import { and, desc, eq, sql } from "drizzle-orm";
-import * as schema from "@db/schema";
+import { schema } from "./active";
 import type { ArgumentSide } from "@contracts/constants";
 import { getDb } from "./connection";
 
@@ -145,6 +145,15 @@ export async function getTopic(topicId: number, viewerId: number | null) {
   };
 }
 
+/** mysql2 resolves to [ResultSetHeader, fields]; better-sqlite3 to { lastInsertRowid }. */
+function insertIdOf(res: unknown): number {
+  const r = (Array.isArray(res) ? res[0] : res) as {
+    insertId?: number | bigint;
+    lastInsertRowid?: number | bigint;
+  };
+  return Number(r?.insertId ?? r?.lastInsertRowid ?? 0);
+}
+
 export async function createTopic(data: {
   title: string;
   context?: string;
@@ -152,13 +161,13 @@ export async function createTopic(data: {
   authorId: number;
 }) {
   const db = getDb();
-  const [result] = await db.insert(topics).values({
+  const result = await db.insert(topics).values({
     title: data.title,
     context: data.context ?? null,
     category: data.category,
     authorId: data.authorId,
   });
-  return { id: Number(result.insertId) };
+  return { id: insertIdOf(result) };
 }
 
 export async function postArgument(data: {
@@ -168,13 +177,13 @@ export async function postArgument(data: {
   authorId: number;
 }) {
   const db = getDb();
-  const [result] = await db.insert(debateArguments).values({
+  const result = await db.insert(debateArguments).values({
     topicId: data.topicId,
     side: data.side,
     body: data.body,
     authorId: data.authorId,
   });
-  return { id: Number(result.insertId) };
+  return { id: insertIdOf(result) };
 }
 
 export async function toggleEndorsement(argumentId: number, userId: number) {
