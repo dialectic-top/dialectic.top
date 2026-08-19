@@ -52,5 +52,9 @@ jobs:
 
       - name: Smoke check
         run: |
-          curl -fsS https://dialectic.top/api/health | grep -q '"ok":true'
+          # 自定义域名开启了 Bot Fight Mode，会拦截 CI 机房 IP 的自动化请求（403）；
+          # workers.dev 域名不受 zone 机器人规则影响，用它做端到端自检。
+          curl -fsS https://dialectic.dialectic-top.workers.dev/api/health | grep -q '"ok":true'
           echo "health check passed"
+          # 自定义域名仅做非阻断性探测，日志留痕（CI 网络下被 BFM 拦截属预期）。
+          curl -fsS -o /dev/null https://dialectic.top/ || echo "::warning::dialectic.top 在 CI 网络下被 Bot Fight Mode 拦截，属预期，请人工抽查"
