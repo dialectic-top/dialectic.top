@@ -1,7 +1,23 @@
-import { Link } from "react-router";
+import { useEffect } from "react";
+import { Link, useLocation } from "react-router";
 import { SiteNav } from "@/components/SiteNav";
 import { useI18n, type DictKey } from "@/i18n";
 import { trpc } from "@/providers/trpc";
+
+/** react-router intercepts hash links without scrolling — do it manually. */
+function useHashScroll() {
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (!hash) return;
+    const el = document.getElementById(hash.slice(1));
+    if (el) {
+      // Wait one frame so the section has its final layout before scrolling.
+      requestAnimationFrame(() =>
+        el.scrollIntoView({ behavior: "smooth", block: "start" }),
+      );
+    }
+  }, [hash]);
+}
 
 function padNo(id: number) {
   return `No.${String(id).padStart(3, "0")}`;
@@ -49,6 +65,7 @@ function TriptychStep({
 
 export default function Home() {
   const { t, lang } = useI18n();
+  useHashScroll();
   const stats = trpc.debate.stats.useQuery();
   const list = trpc.debate.list.useQuery();
 
