@@ -155,6 +155,7 @@ export async function appendSessionCookie(
       path: opts.path,
       sameSite: opts.sameSite?.toLowerCase() as "lax" | "none",
       secure: opts.secure,
+      partitioned: opts.partitioned,
       maxAge: Session.maxAgeMs / 1000,
     }),
   );
