@@ -72,7 +72,11 @@ export class HttpClient {
     return this.request<T>(url, { ...config, method: "GET", params });
   }
 
-  post<T>(url: string, body?: unknown, config?: RequestConfig) {
-    return this.request<T>(url, { ...config, method: "POST", body });
+  post<T>(url: string, body?: Record<string, unknown>, config?: RequestConfig) {
+    return this.request<T>(url, {
+      ...config,
+      method: "POST",
+      body: body ? JSON.stringify(body) : undefined,
+    });
   }
 }
