@@ -39,8 +39,8 @@ function read(name: string): string | undefined {
     return fromRuntime;
   }
   try {
-    // eslint-disable-next-line no-undef
-    const value = (globalThis as any).process?.env?.[name];
+    const value = (globalThis as { process?: { env?: Record<string, string> } })
+      .process?.env?.[name];
     return typeof value === "string" && value.length > 0 ? value : undefined;
   } catch {
     return undefined;
@@ -67,12 +67,6 @@ export const env = {
   },
   get databaseUrl() {
     return required("DATABASE_URL");
-  },
-  get kimiAuthUrl() {
-    return required("KIMI_AUTH_URL");
-  },
-  get kimiOpenUrl() {
-    return required("KIMI_OPEN_URL");
   },
   get ownerUnionId() {
     return read("OWNER_UNION_ID") ?? "";

@@ -19,18 +19,19 @@ const credentials = z.object({
 /** Never leak the credential material of local accounts to the client. */
 type UserRow = NonNullable<Awaited<ReturnType<typeof loginLocal>>>;
 function publicUser(user: UserRow): Omit<UserRow, "passwordHash"> {
-  const { passwordHash: _passwordHash, ...rest } = user;
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { passwordHash, ...rest } = user;
   return rest;
 }
 
 export const authRouter = createRouter({
-  me: authedQuery.query((opts) => publicUser(opts.ctx.user)),
+  me: authedQuery.query(opts => publicUser(opts.ctx.user)),
 
   /** Which sign-in mechanisms the login page should offer. */
   providers: publicQuery.query(() => ({
     local: true,
     github: githubEnabled(),
-    kimi: true,
+    kimi: false,
   })),
 
   register: publicQuery
@@ -40,9 +41,13 @@ export const authRouter = createRouter({
         const user = await registerLocal(
           input.username,
           input.password,
-          input.name,
+          input.name
         );
-        await appendSessionCookie(ctx.resHeaders, ctx.req.headers, user.unionId);
+        await appendSessionCookie(
+          ctx.resHeaders,
+          ctx.req.headers,
+          user.unionId
+        );
         return publicUser(user);
       } catch (err) {
         throw new TRPCError({
@@ -76,7 +81,7 @@ export const authRouter = createRouter({
         secure: opts.secure,
         partitioned: opts.partitioned,
         maxAge: 0,
-      }),
+      })
     );
     return { success: true };
   }),

@@ -86,17 +86,30 @@ const DEMO_TOPICS = [
   },
 ];
 
-const CHORUS = ["逍遥游", "Sophia", "谷子", "Maxwell", "阿莱夫", "井底之蛙", "Dynamo", "半山"];
+const CHORUS = [
+  "逍遥游",
+  "Sophia",
+  "谷子",
+  "Maxwell",
+  "阿莱夫",
+  "井底之蛙",
+  "Dynamo",
+  "半山",
+];
 
 /** mysql2 returns { insertId }, better-sqlite3 returns { lastInsertRowid }. */
 function insertIdOf(res: unknown): number {
-  const r = res as { insertId?: number | bigint; lastInsertRowid?: number | bigint };
+  const r = res as {
+    insertId?: number | bigint;
+    lastInsertRowid?: number | bigint;
+  };
   return Number(r.insertId ?? r.lastInsertRowid ?? 0);
 }
 
 async function ensureUser(unionId: string, name: string): Promise<number> {
   const db = getDb();
   if (isSqlite()) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await (db as any)
       .insert(users)
       .values({ unionId, name, role: "user" })
@@ -124,7 +137,7 @@ let seedingPromise: Promise<void> | null = null;
  */
 export function seedDemoIfEmpty(): Promise<void> {
   if (!seedingPromise) {
-    seedingPromise = doSeedIfEmpty().catch((err) => {
+    seedingPromise = doSeedIfEmpty().catch(err => {
       seedingPromise = null; // allow retry after a failure
       throw err;
     });
@@ -165,6 +178,7 @@ async function doSeedIfEmpty(): Promise<void> {
       const argumentId = insertIdOf(argRes);
       for (let k = 0; k < Math.min(arg.seals, chorusIds.length); k++) {
         if (isSqlite()) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           await (db as any)
             .insert(endorsements)
             .values({ argumentId, userId: chorusIds[k] })

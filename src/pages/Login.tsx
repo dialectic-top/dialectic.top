@@ -2,32 +2,6 @@ import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { trpc } from "@/providers/trpc";
 
-function getOAuthUrl() {
-  const kimiAuthUrl = import.meta.env.VITE_KIMI_AUTH_URL;
-  const appID = import.meta.env.VITE_APP_ID;
-  const redirectUri = `${window.location.origin}/api/oauth/callback`;
-  const state = btoa(redirectUri);
-
-  const url = new URL(`${kimiAuthUrl}/api/oauth/authorize`);
-  url.searchParams.set("client_id", appID);
-  url.searchParams.set("redirect_uri", redirectUri);
-  url.searchParams.set("response_type", "code");
-  url.searchParams.set("scope", "profile");
-  url.searchParams.set("state", state);
-
-  return url.toString();
-}
-
-function topLevelNavigate(url: string) {
-  // The preview runs inside an iframe: kimi.com refuses to be framed,
-  // so OAuth pages must be opened at the top level.
-  if (window.top && window.top !== window) {
-    window.top.location.href = url;
-  } else {
-    window.location.href = url;
-  }
-}
-
 const inputCls =
   "w-full border border-line bg-paper px-3 py-2.5 text-[13px] text-ink placeholder:text-ink-3/60 focus:border-ink focus:outline-none";
 
@@ -56,7 +30,10 @@ export default function Login() {
     setFormError(err.message ?? "操作失败 / Failed");
 
   const loginMutation = trpc.auth.login.useMutation({ onSuccess, onError });
-  const registerMutation = trpc.auth.register.useMutation({ onSuccess, onError });
+  const registerMutation = trpc.auth.register.useMutation({
+    onSuccess,
+    onError,
+  });
   const pending = loginMutation.isPending || registerMutation.isPending;
 
   const submit = (e: React.FormEvent) => {
@@ -82,9 +59,7 @@ export default function Login() {
           <span className="mx-auto flex h-12 w-12 items-center justify-center bg-ink font-serif text-2xl font-bold text-paper">
             辩
           </span>
-          <h1 className="mt-6 font-serif text-2xl font-semibold">
-            进入辩证场
-          </h1>
+          <h1 className="mt-6 font-serif text-2xl font-semibold">进入辩证场</h1>
           <p className="mt-1 text-[11px] uppercase tracking-[0.24em] text-ink-3">
             Enter the arena · dialectic.top
           </p>
@@ -110,7 +85,9 @@ export default function Login() {
               setFormError(null);
             }}
             className={`flex-1 py-2 transition-colors ${
-              mode === "login" ? "bg-ink text-paper" : "text-ink-3 hover:text-ink"
+              mode === "login"
+                ? "bg-ink text-paper"
+                : "text-ink-3 hover:text-ink"
             }`}
           >
             登录 · Sign in
@@ -122,7 +99,9 @@ export default function Login() {
               setFormError(null);
             }}
             className={`flex-1 py-2 transition-colors ${
-              mode === "register" ? "bg-ink text-paper" : "text-ink-3 hover:text-ink"
+              mode === "register"
+                ? "bg-ink text-paper"
+                : "text-ink-3 hover:text-ink"
             }`}
           >
             注册 · Register
@@ -133,7 +112,7 @@ export default function Login() {
           <input
             className={inputCls}
             value={username}
-            onChange={(e) => setUsername(e.target.value)}
+            onChange={e => setUsername(e.target.value)}
             placeholder="用户名 Username（3–32 位字母/数字/_/-）"
             autoComplete="username"
             required
@@ -144,7 +123,7 @@ export default function Login() {
             <input
               className={inputCls}
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={e => setName(e.target.value)}
               placeholder="显示名称 Display name（可选，默认为用户名）"
               maxLength={64}
             />
@@ -153,13 +132,15 @@ export default function Login() {
             className={inputCls}
             type="password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={e => setPassword(e.target.value)}
             placeholder={
               mode === "register"
                 ? "密码 Password（至少 8 位）"
                 : "密码 Password"
             }
-            autoComplete={mode === "login" ? "current-password" : "new-password"}
+            autoComplete={
+              mode === "login" ? "current-password" : "new-password"
+            }
             required
             minLength={8}
           />
@@ -177,29 +158,28 @@ export default function Login() {
         </form>
 
         {/* 第三方登录 / Third-party */}
-        <div className="mt-6 flex items-center gap-3 text-[10px] uppercase tracking-[0.2em] text-ink-3">
-          <span className="h-px flex-1 bg-line" />
-          或 · or
-          <span className="h-px flex-1 bg-line" />
-        </div>
-
         {providers.data?.github && (
-          <button
-            type="button"
-            className="mt-4 w-full border border-ink py-3 text-[13px] font-semibold uppercase tracking-[0.16em] text-ink transition-colors hover:bg-ink hover:text-paper"
-            onClick={() => topLevelNavigate("/api/oauth/github")}
-          >
-            使用 GitHub 登录 · Sign in with GitHub
-          </button>
+          <>
+            <div className="mt-6 flex items-center gap-3 text-[10px] uppercase tracking-[0.2em] text-ink-3">
+              <span className="h-px flex-1 bg-line" />
+              或 · or
+              <span className="h-px flex-1 bg-line" />
+            </div>
+            <button
+              type="button"
+              className="mt-4 w-full border border-ink py-3 text-[13px] font-semibold uppercase tracking-[0.16em] text-ink transition-colors hover:bg-ink hover:text-paper"
+              onClick={() => {
+                if (window.top && window.top !== window) {
+                  window.top.location.href = "/api/oauth/github";
+                } else {
+                  window.location.href = "/api/oauth/github";
+                }
+              }}
+            >
+              使用 GitHub 登录 · Sign in with GitHub
+            </button>
+          </>
         )}
-
-        <button
-          type="button"
-          className="mt-4 w-full border border-line py-3 text-[13px] font-semibold uppercase tracking-[0.16em] text-ink-3 transition-colors hover:border-ink hover:text-ink"
-          onClick={() => topLevelNavigate(getOAuthUrl())}
-        >
-          使用 Kimi 登录 · Sign in with Kimi
-        </button>
 
         <div className="text-center">
           <Link

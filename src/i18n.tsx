@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import {
   createContext,
   useContext,
@@ -16,7 +17,10 @@ const dict = {
   "nav.logout": { zh: "退出", en: "Sign out" },
   "nav.tagline": { zh: "辩证场", en: "The Arena" },
 
-  "hero.kicker": { zh: "一个观点的辩证社区", en: "A community for the dialectic of ideas" },
+  "hero.kicker": {
+    zh: "一个观点的辩证社区",
+    en: "A community for the dialectic of ideas",
+  },
   "hero.line1": { zh: "一切观点", en: "Every thesis" },
   "hero.line2": { zh: "皆有反面。", en: "invites its antithesis." },
   "hero.sub": {
@@ -56,10 +60,13 @@ const dict = {
   "side.synthesis": { zh: "合题", en: "Synthesis" },
   "side.thesis.hint": { zh: "为之辩护的论证", en: "Arguments in defence" },
   "side.antithesis.hint": { zh: "对它发起的诘难", en: "Arguments against" },
-  "side.synthesis.hint": { zh: "超越对立的更高解答", en: "Resolutions beyond the opposition" },
+  "side.synthesis.hint": {
+    zh: "超越对立的更高解答",
+    en: "Resolutions beyond the opposition",
+  },
 
-  "endorse": { zh: "认同", en: "Endorse" },
-  "endorsed": { zh: "已认同", en: "Endorsed" },
+  endorse: { zh: "认同", en: "Endorse" },
+  endorsed: { zh: "已认同", en: "Endorsed" },
 
   "topic.back": { zh: "返回索引", en: "Back to index" },
   "topic.context": { zh: "背景", en: "Context" },
@@ -67,7 +74,10 @@ const dict = {
   "topic.notfound": { zh: "议题不存在。", en: "This debate does not exist." },
   "topic.empty.thesis": { zh: "正方尚未发言。", en: "No defence yet." },
   "topic.empty.antithesis": { zh: "反方尚未发难。", en: "No challenge yet." },
-  "topic.empty.synthesis": { zh: "尚无合题浮现。", en: "No synthesis has emerged." },
+  "topic.empty.synthesis": {
+    zh: "尚无合题浮现。",
+    en: "No synthesis has emerged.",
+  },
 
   "compose.title": { zh: "加入辩证", en: "Join the debate" },
   "compose.side": { zh: "立场", en: "Side" },
@@ -81,7 +91,7 @@ const dict = {
     zh: "登录后即可发表论证、落下认同之印。",
     en: "Sign in to argue and press your seal.",
   },
-  "compose.login.cta": { zh: "使用 Kimi 登录", en: "Sign in with Kimi" },
+  "compose.login.cta": { zh: "登录", en: "Sign in" },
 
   "new.title": { zh: "发起议题", en: "Open a debate" },
   "new.sub": {
@@ -89,7 +99,10 @@ const dict = {
     en: "Pose a proposition worth fighting over. A good debate has no obvious answer.",
   },
   "new.field.title": { zh: "命题", en: "Proposition" },
-  "new.field.title.ph": { zh: "例如：人工智能会取代创造性工作吗？", en: "e.g. Will AI replace creative work?" },
+  "new.field.title.ph": {
+    zh: "例如：人工智能会取代创造性工作吗？",
+    en: "e.g. Will AI replace creative work?",
+  },
   "new.field.category": { zh: "领域", en: "Domain" },
   "new.field.context": { zh: "背景（可选）", en: "Context (optional)" },
   "new.field.context.ph": {
@@ -98,7 +111,10 @@ const dict = {
   },
   "new.submit": { zh: "发布议题", en: "Publish debate" },
   "new.submitting": { zh: "发布中…", en: "Publishing…" },
-  "new.error": { zh: "发布失败，请重试。", en: "Failed to publish. Try again." },
+  "new.error": {
+    zh: "发布失败，请重试。",
+    en: "Failed to publish. Try again.",
+  },
 
   "cat.general": { zh: "综合", en: "General" },
   "cat.tech": { zh: "技术", en: "Technology" },
@@ -109,18 +125,27 @@ const dict = {
   "cat.science": { zh: "科学", en: "Science" },
 
   "manifesto.kicker": { zh: "我们的方法", en: "The Method" },
-  "manifesto.title": { zh: "真理不惧诘难。", en: "Truth does not fear the challenge." },
+  "manifesto.title": {
+    zh: "真理不惧诘难。",
+    en: "Truth does not fear the challenge.",
+  },
   "manifesto.1.t": { zh: "凡命题，必受诘问", en: "Every claim is questioned" },
   "manifesto.1.d": {
     zh: "没有观点因权威而豁免。每个正题都必须直面它最强的反题。",
     en: "No idea is exempt by authority. Every thesis must face its strongest antithesis.",
   },
-  "manifesto.2.t": { zh: "凡论证，皆可印证", en: "Every argument can be sealed" },
+  "manifesto.2.t": {
+    zh: "凡论证，皆可印证",
+    en: "Every argument can be sealed",
+  },
   "manifesto.2.d": {
     zh: "认同不是点赞，而是一枚审慎的印——只为真正说服你的论证落下。",
     en: "Assent is not a like but a careful seal — pressed only for the argument that truly convinced you.",
   },
-  "manifesto.3.t": { zh: "凡对立，终求合题", en: "Every opposition seeks its synthesis" },
+  "manifesto.3.t": {
+    zh: "凡对立，终求合题",
+    en: "Every opposition seeks its synthesis",
+  },
   "manifesto.3.d": {
     zh: "辩证的目的不是胜负，而是扬弃：在对立之上，保留双方的真义。",
     en: "The point is not victory but sublation — preserving what is true on both sides, one level up.",

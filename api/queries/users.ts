@@ -34,6 +34,7 @@ export async function upsertUser(data: InsertUser) {
 
   if (isSqlite()) {
     // SQLite dialect: upsert via ON CONFLICT.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await (getDb() as any)
       .insert(users)
       .values(values)

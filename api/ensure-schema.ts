@@ -59,11 +59,13 @@ CREATE TABLE IF NOT EXISTS \`endorsements\` (
 export async function ensureSchema(): Promise<void> {
   const db = getDb();
   const ddl = isSqlite() ? SQLITE_DDL : DDL;
-  for (const stmt of ddl.split(";")
-    .map((s) => s.trim())
+  for (const stmt of ddl
+    .split(";")
+    .map(s => s.trim())
     .filter(Boolean)) {
     if (isSqlite()) {
       // better-sqlite3 driver: synchronous .run() instead of .execute()
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (db as any).run(sql.raw(stmt));
     } else {
       await db.execute(sql.raw(stmt));
@@ -76,6 +78,7 @@ export async function ensureSchema(): Promise<void> {
   for (const stmt of colMigrations) {
     try {
       if (isSqlite()) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (db as any).run(sql.raw(stmt));
       } else {
         await db.execute(sql.raw(stmt));

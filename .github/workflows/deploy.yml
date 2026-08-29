@@ -31,7 +31,6 @@ jobs:
           npm run build:worker
         env:
           VITE_APP_ID: 1a01509b-7a72-82c3-8000-00005d7e8454
-          VITE_KIMI_AUTH_URL: https://auth.kimi.com
 
       - name: Deploy to Cloudflare Workers
         uses: cloudflare/wrangler-action@v3

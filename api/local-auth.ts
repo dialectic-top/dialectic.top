@@ -1,5 +1,5 @@
 /**
- * Self-hosted authentication — independent of the Kimi platform.
+ * Self-hosted authentication — local username/password + optional GitHub OAuth.
  *
  * Two mechanisms, both backed by the app's own database:
  *
@@ -10,8 +10,7 @@
  * 2. GitHub OAuth, enabled when GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET are
  *    configured. GitHub users are stored with unionId = "gh:<github id>".
  *
- * Sessions reuse the platform's JWT cookie (kimi_sid) via signSessionToken,
- * so authenticateRequest() needs no changes.
+ * Sessions are JWT cookies signed with APP_SECRET.
  */
 import type { Context } from "hono";
 import { setCookie, getCookie, deleteCookie } from "hono/cookie";
@@ -19,7 +18,7 @@ import * as cookie from "cookie";
 import { env } from "./lib/env";
 import { getSessionCookieOptions } from "./lib/cookies";
 import { Session } from "@contracts/constants";
-import { signSessionToken } from "./kimi/session";
+import { signSessionToken } from "./auth";
 import { findUserByUnionId, upsertUser } from "./queries/users";
 
 // ---------------------------------------------------------------------------
@@ -45,14 +44,14 @@ function fromBase64(b64: string): Uint8Array {
 async function pbkdf2(
   password: string,
   salt: Uint8Array,
-  iterations: number,
+  iterations: number
 ): Promise<Uint8Array> {
   const key = await crypto.subtle.importKey(
     "raw",
     encoder.encode(password),
     "PBKDF2",
     false,
-    ["deriveBits"],
+    ["deriveBits"]
   );
   const bits = await crypto.subtle.deriveBits(
     {
@@ -62,7 +61,7 @@ async function pbkdf2(
       iterations,
     },
     key,
-    256,
+    256
   );
   return new Uint8Array(bits);
 }
@@ -75,7 +74,7 @@ export async function hashPassword(password: string): Promise<string> {
 
 export async function verifyPassword(
   password: string,
-  stored: string,
+  stored: string
 ): Promise<boolean> {
   const [scheme, iterStr, saltB64, hashB64] = stored.split(":");
   if (scheme !== "pbkdf2" || !iterStr || !saltB64 || !hashB64) return false;
@@ -102,11 +101,11 @@ export function localUnionId(username: string): string {
 export async function registerLocal(
   username: string,
   password: string,
-  displayName?: string,
+  displayName?: string
 ) {
   if (!USERNAME_PATTERN.test(username)) {
     throw new Error(
-      "用户名需为 3–32 位字母、数字、下划线或连字符 / Username must be 3–32 letters, digits, '_' or '-'",
+      "用户名需为 3–32 位字母、数字、下划线或连字符 / Username must be 3–32 letters, digits, '_' or '-'"
     );
   }
   if (password.length < 8) {
@@ -144,7 +143,7 @@ export async function loginLocal(username: string, password: string) {
 export async function appendSessionCookie(
   resHeaders: Headers,
   reqHeaders: Headers,
-  unionId: string,
+  unionId: string
 ): Promise<void> {
   const token = await signSessionToken({ unionId, clientId: env.appId });
   const opts = getSessionCookieOptions(reqHeaders);
@@ -157,7 +156,7 @@ export async function appendSessionCookie(
       secure: opts.secure,
       partitioned: opts.partitioned,
       maxAge: Session.maxAgeMs / 1000,
-    }),
+    })
   );
 }
 
@@ -186,7 +185,7 @@ export function createGithubStartHandler() {
     if (!githubEnabled()) {
       return c.redirect(
         `/login?error=${encodeURIComponent("GitHub 登录未配置 / GitHub sign-in is not configured")}`,
-        302,
+        302
       );
     }
     const state = toBase64(crypto.getRandomValues(new Uint8Array(16)));
@@ -232,7 +231,9 @@ export function createGithubCallbackHandler() {
     const savedState = getCookie(c, GH_STATE_COOKIE);
     deleteCookie(c, GH_STATE_COOKIE, { path: "/" });
     if (!code || !state || !savedState || state !== savedState) {
-      return fail("GitHub 登录状态校验失败，请重试 / State check failed, please retry");
+      return fail(
+        "GitHub 登录状态校验失败，请重试 / State check failed, please retry"
+      );
     }
 
     try {
@@ -251,7 +252,7 @@ export function createGithubCallbackHandler() {
             code,
             redirect_uri: redirectUri,
           }).toString(),
-        },
+        }
       );
       const tokenJson = (await tokenResp.json()) as {
         access_token?: string;
@@ -260,7 +261,7 @@ export function createGithubCallbackHandler() {
       };
       if (!tokenJson.access_token) {
         throw new Error(
-          `GitHub token exchange failed: ${tokenJson.error_description ?? tokenJson.error ?? tokenResp.status}`,
+          `GitHub token exchange failed: ${tokenJson.error_description ?? tokenJson.error ?? tokenResp.status}`
         );
       }
 

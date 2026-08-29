@@ -5,7 +5,6 @@ import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 import { appRouter } from "./router";
 import { createContext } from "./context";
 import { env } from "./lib/env";
-import { createOAuthCallbackHandler } from "./kimi/auth";
 import {
   createGithubCallbackHandler,
   createGithubStartHandler,
@@ -15,12 +14,11 @@ import { Paths } from "@contracts/constants";
 const app = new Hono<{ Bindings: HttpBindings }>();
 
 app.use(bodyLimit({ maxSize: 50 * 1024 * 1024 }));
-app.get(Paths.oauthCallback, createOAuthCallbackHandler());
 app.get(Paths.githubOauthStart, createGithubStartHandler());
 app.get(Paths.githubOauthCallback, createGithubCallbackHandler());
 
 // Diagnostic: reports database reachability and schema state.
-app.get("/api/health", async (c) => {
+app.get("/api/health", async c => {
   const report: Record<string, unknown> = { ok: false, ts: Date.now() };
   try {
     const { getDb } = await import("./queries/connection");
@@ -31,31 +29,34 @@ app.get("/api/health", async (c) => {
     if (isSqlite()) {
       // await is a no-op for the sync better-sqlite3 driver and required
       // for the async D1 driver used on Cloudflare Workers.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       await (db as any).run(sql`SELECT 1`);
       report.driver = "sqlite";
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       tableRows = await (db as any).all(
-        sql`SELECT name FROM sqlite_master WHERE type = 'table'`,
+        sql`SELECT name FROM sqlite_master WHERE type = 'table'`
       );
     } else {
       await db.execute(sql`SELECT 1`);
       report.driver = "mysql";
       const tables = await db.execute(
-        sql`SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE()`,
+        sql`SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE()`
       );
       tableRows = tables[0] as unknown as Array<Record<string, string>>;
     }
     report.dbConnect = true;
     report.tables = (tableRows ?? []).map(
-      (r) => r.table_name ?? r.TABLE_NAME ?? r.name,
+      r => r.table_name ?? r.TABLE_NAME ?? r.name
     );
     report.ok = true;
   } catch (err) {
     report.dbConnect = false;
-    report.error = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+    report.error =
+      err instanceof Error ? `${err.name}: ${err.message}` : String(err);
   }
   return c.json(report, report.ok ? 200 : 500);
 });
-app.use("/api/trpc/*", async (c) => {
+app.use("/api/trpc/*", async c => {
   return fetchRequestHandler({
     endpoint: "/api/trpc",
     req: c.req.raw,
@@ -63,7 +64,7 @@ app.use("/api/trpc/*", async (c) => {
     createContext,
   });
 });
-app.all("/api/*", (c) => c.json({ error: "Not Found" }, 404));
+app.all("/api/*", c => c.json({ error: "Not Found" }, 404));
 
 export default app;
 

@@ -27,8 +27,6 @@ database_id = "57a5a7be-8e28-40b8-a6b7-e1320775f602"
 #   npx wrangler secret put APP_SECRET
 [vars]
 APP_ID = "1a01509b-7a72-82c3-8000-00005d7e8454"
-KIMI_AUTH_URL = "https://auth.kimi.com"
-KIMI_OPEN_URL = "https://open.kimi.com"
 OWNER_UNION_ID = "d1q3sgljqed7ignv7cjg"
 DB_DRIVER = "sqlite"
 DATABASE_URL = "d1://local"

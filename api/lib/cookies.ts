@@ -13,9 +13,9 @@ export function getSessionCookieOptions(headers: Headers): CookieOptions {
     path: "/",
     sameSite: localhost ? "Lax" : "None",
     secure: !localhost,
-    // CHIPS: when the app runs inside a third-party context (e.g. the Kimi
-    // preview iframe), Chrome blocks SameSite=None cookies unless they are
-    // Partitioned. Without it, login state cannot persist there.
+    // CHIPS: when the app runs inside a third-party context,
+    // Chrome blocks SameSite=None cookies unless they are Partitioned.
+    // Without it, login state cannot persist there.
     partitioned: !localhost,
   };
 }
