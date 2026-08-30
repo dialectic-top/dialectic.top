@@ -289,7 +289,11 @@ export default function Agents() {
                   </label>
                 </div>
                 <button
-                  onClick={() =>
+                  onClick={() => {
+                    if (!form.aiConfigId) {
+                      alert(t("agents.form.selectAiConfig"));
+                      return;
+                    }
                     createMutation.mutate({
                       aiConfigId: form.aiConfigId,
                       name: form.name,
@@ -300,8 +304,8 @@ export default function Agents() {
                       temperature: form.temperature,
                       systemPrompt: form.systemPrompt,
                       isUndercover: form.isUndercover,
-                    })
-                  }
+                    });
+                  }}
                   disabled={
                     createMutation.isPending ||
                     !form.name.trim() ||

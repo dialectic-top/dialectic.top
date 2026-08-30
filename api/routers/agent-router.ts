@@ -68,6 +68,15 @@ export const agentRouter = createRouter({
         });
       }
 
+      // 验证 aiConfigId 存在
+      if (!input.aiConfigId) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message:
+            "AI config is required. Please configure your API key first.",
+        });
+      }
+
       await createAgent({
         ownerId: ctx.user.id,
         ...input,

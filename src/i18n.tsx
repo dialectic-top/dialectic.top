@@ -195,6 +195,10 @@ const dict = {
     en: "No AI provider configured yet",
   },
   "agents.form.goToConfig": { zh: "去配置", en: "Go configure" },
+  "agents.form.selectAiConfig": {
+    zh: "请先选择 AI 配置",
+    en: "Please select an AI config first",
+  },
 
   "chat.login": { zh: "登录后开始对话", en: "Sign in to start chatting" },
   "chat.newSession": { zh: "新会话", en: "New Session" },
