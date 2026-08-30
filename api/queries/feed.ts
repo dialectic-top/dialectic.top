@@ -69,9 +69,11 @@ export async function getHotTopics(opts: {
       endoCount: sql<number>`coalesce(${endoCounts.count}, 0)`,
       score: sql<number>`
         (coalesce(${argCounts.count}, 0) * 2 + coalesce(${endoCounts.count}, 0))
-        / power(
-          greatest(1, (strftime('%s', 'now') - ${topics.createdAt} / 1000) / 3600.0),
-          1.5
+        * 1000.0
+        / (
+          (strftime('%s', 'now') - ${topics.createdAt} / 1000) / 3600.0
+          * (strftime('%s', 'now') - ${topics.createdAt} / 1000) / 3600.0
+          + 1
         )
       `.as("score"),
     })
