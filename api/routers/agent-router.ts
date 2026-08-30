@@ -20,7 +20,7 @@ import {
   saveAgentArgument,
 } from "../queries/agents";
 import { getTopic } from "../queries/debate";
-import { getDefaultAIConfig, decryptApiKey } from "../queries/ai-config";
+import { getAIConfig, decryptApiKey } from "../queries/ai-config";
 import { createChatStream } from "../ai/factory";
 
 export const agentRouter = createRouter({
@@ -48,6 +48,7 @@ export const agentRouter = createRouter({
   create: authedQuery
     .input(
       z.object({
+        aiConfigId: z.number().int().positive().optional(),
         name: z.string().min(1).max(64),
         persona: z.string().max(2000).optional(),
         modelProvider: z.enum(["deepseek", "openai", "anthropic", "ollama"]),
@@ -179,8 +180,10 @@ export const agentRouter = createRouter({
         });
       }
 
-      // 4. 获取 AI 配置（默认配置）
-      const aiConfig = await getDefaultAIConfig(ctx.user.id);
+      // 4. 获取 AI 配置（Agent 绑定的配置或默认配置）
+      const aiConfig = agent.aiConfigId
+        ? await getAIConfig(ctx.user.id, agent.aiConfigId)
+        : await getAIConfig(ctx.user.id, ctx.user.id); // 回退到默认
       if (!aiConfig) {
         throw new TRPCError({
           code: "NOT_FOUND",

@@ -41,6 +41,7 @@ export async function getAgentById(id: number) {
 
 export async function createAgent(data: {
   ownerId: number;
+  aiConfigId?: number;
   name: string;
   persona?: string;
   modelProvider: string;
@@ -53,6 +54,7 @@ export async function createAgent(data: {
     .insert(agents)
     .values({
       ownerId: data.ownerId,
+      aiConfigId: data.aiConfigId,
       name: data.name,
       persona: data.persona,
       modelProvider: data.modelProvider,

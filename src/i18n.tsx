@@ -185,6 +185,15 @@ const dict = {
   "agents.form.undercover": { zh: "卧底模式", en: "Undercover Mode" },
   "agents.form.template": { zh: "选择模板", en: "Choose Template" },
   "agents.form.templatePlaceholder": { zh: "-- 自定义 --", en: "-- Custom --" },
+  "agents.form.aiConfig": { zh: "AI 配置", en: "AI Config" },
+  "agents.form.aiConfigPlaceholder": {
+    zh: "-- 选择 API Key --",
+    en: "-- Select API Key --",
+  },
+  "agents.form.noAiConfig": {
+    zh: "请先配置 AI 提供商",
+    en: "Please configure AI provider first",
+  },
 
   "chat.login": { zh: "登录后开始对话", en: "Sign in to start chatting" },
   "chat.newSession": { zh: "新会话", en: "New Session" },

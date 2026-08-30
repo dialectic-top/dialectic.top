@@ -24,11 +24,16 @@ export default function Agents() {
     enabled: isAuthenticated,
   });
 
+  const aiConfigsQuery = trpc.ai.listConfigs.useQuery(undefined, {
+    enabled: isAuthenticated,
+  });
+
   const createMutation = trpc.agent.create.useMutation({
     onSuccess: () => {
       utils.agent.list.invalidate();
       setOpen(false);
       setForm({
+        aiConfigId: undefined,
         name: "",
         persona: "",
         modelProvider: "deepseek" as const,
@@ -47,6 +52,7 @@ export default function Agents() {
   const [open, setOpen] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState("");
   const [form, setForm] = useState({
+    aiConfigId: undefined as number | undefined,
     name: "",
     persona: "",
     modelProvider: "deepseek" as string,
@@ -130,6 +136,47 @@ export default function Agents() {
                   {selectedTemplate && (
                     <p className="mt-1 text-[12px] text-ink-3">
                       {getTemplateById(selectedTemplate)?.persona}
+                    </p>
+                  )}
+                </div>
+
+                {/* AI 配置选择 */}
+                <div>
+                  <label className="label-en">
+                    {t("agents.form.aiConfig")}
+                  </label>
+                  <select
+                    value={form.aiConfigId ?? ""}
+                    onChange={e =>
+                      setForm({
+                        ...form,
+                        aiConfigId: e.target.value
+                          ? Number(e.target.value)
+                          : undefined,
+                      })
+                    }
+                    className="mt-1 w-full border border-line bg-paper px-3 py-2 text-[13px]"
+                  >
+                    <option value="">
+                      {t("agents.form.aiConfigPlaceholder")}
+                    </option>
+                    {aiConfigsQuery.data?.map(
+                      (config: {
+                        id: number;
+                        provider: string;
+                        model: string;
+                        isDefault: string;
+                      }) => (
+                        <option key={config.id} value={config.id}>
+                          {config.provider} - {config.model}
+                          {config.isDefault === "true" ? " (默认)" : ""}
+                        </option>
+                      )
+                    )}
+                  </select>
+                  {aiConfigsQuery.data?.length === 0 && (
+                    <p className="mt-1 text-[12px] text-seal">
+                      {t("agents.form.noAiConfig")}
                     </p>
                   )}
                 </div>
@@ -231,15 +278,22 @@ export default function Agents() {
                 <button
                   onClick={() =>
                     createMutation.mutate({
-                      ...form,
+                      aiConfigId: form.aiConfigId,
+                      name: form.name,
+                      persona: form.persona,
                       modelProvider: form.modelProvider as
                         "deepseek" | "openai" | "anthropic" | "ollama",
+                      model: form.model,
+                      temperature: form.temperature,
+                      systemPrompt: form.systemPrompt,
+                      isUndercover: form.isUndercover,
                     })
                   }
                   disabled={
                     createMutation.isPending ||
                     !form.name.trim() ||
-                    !form.model.trim()
+                    !form.model.trim() ||
+                    !form.aiConfigId
                   }
                   className="w-full bg-seal py-2.5 text-[13px] font-semibold uppercase tracking-[0.14em] text-paper transition-colors hover:bg-seal-deep disabled:opacity-40"
                 >

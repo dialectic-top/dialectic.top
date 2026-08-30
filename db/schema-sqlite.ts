@@ -71,6 +71,7 @@ export const aiConfigs = sqliteTable("ai_configs", {
 export const agents = sqliteTable("agents", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   ownerId: integer("ownerId").notNull(),
+  aiConfigId: integer("aiConfigId"), // 关联用户配置的 API Key
   name: text("name").notNull(),
   avatar: text("avatar"),
   persona: text("persona"),

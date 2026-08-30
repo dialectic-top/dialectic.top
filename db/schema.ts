@@ -69,6 +69,7 @@ export type InsertAIConfig = typeof aiConfigs.$inferInsert;
 export const agents = mysqlTable("agents", {
   id: serial("id").primaryKey(),
   ownerId: bigint("ownerId", { mode: "number", unsigned: true }).notNull(),
+  aiConfigId: bigint("aiConfigId", { mode: "number", unsigned: true }), // 关联用户配置的 API Key
   name: varchar("name", { length: 255 }).notNull(),
   avatar: text("avatar"),
   persona: text("persona"), // 人格描述
