@@ -186,9 +186,17 @@ export default function Agents() {
                     )}
                   </select>
                   {aiConfigsQuery.data?.length === 0 && (
-                    <p className="mt-1 text-[12px] text-seal">
-                      {t("agents.form.noAiConfig")}
-                    </p>
+                    <div className="mt-2 border border-dashed border-seal px-3 py-2">
+                      <p className="text-[12px] text-seal">
+                        {t("agents.form.noAiConfig")}
+                      </p>
+                      <Link
+                        to="/chat"
+                        className="mt-1 inline-block text-[12px] font-medium text-seal underline-offset-4 hover:underline"
+                      >
+                        {t("agents.form.goToConfig")} →
+                      </Link>
+                    </div>
                   )}
                 </div>
 

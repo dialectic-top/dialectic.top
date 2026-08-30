@@ -191,9 +191,10 @@ const dict = {
     en: "-- Select API Key --",
   },
   "agents.form.noAiConfig": {
-    zh: "请先配置 AI 提供商",
-    en: "Please configure AI provider first",
+    zh: "还没有配置 AI 提供商",
+    en: "No AI provider configured yet",
   },
+  "agents.form.goToConfig": { zh: "去配置", en: "Go configure" },
 
   "chat.login": { zh: "登录后开始对话", en: "Sign in to start chatting" },
   "chat.newSession": { zh: "新会话", en: "New Session" },
