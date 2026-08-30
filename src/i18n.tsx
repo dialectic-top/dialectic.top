@@ -242,6 +242,16 @@ const dict = {
   "profile.freeQuota": { zh: "免费配额", en: "Free Quota" },
   "profile.transactions": { zh: "交易记录", en: "Transactions" },
   "profile.noTransactions": { zh: "暂无交易记录", en: "No transactions yet" },
+  "profile.aiConfigs": { zh: "AI 配置", en: "AI Configs" },
+  "profile.addAiConfig": { zh: "添加配置", en: "Add Config" },
+  "profile.saveAiConfig": { zh: "保存配置", en: "Save Config" },
+  "profile.setAsDefault": { zh: "设为默认", en: "Set as Default" },
+  "profile.default": { zh: "默认", en: "Default" },
+  "profile.noAiConfigs": {
+    zh: "还没有配置 AI 提供商",
+    en: "No AI provider configured yet",
+  },
+  "common.cancel": { zh: "取消", en: "Cancel" },
 } as const;
 
 export type DictKey = keyof typeof dict;

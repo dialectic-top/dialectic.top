@@ -191,7 +191,7 @@ export default function Agents() {
                         {t("agents.form.noAiConfig")}
                       </p>
                       <Link
-                        to="/chat"
+                        to="/profile"
                         className="mt-1 inline-block text-[12px] font-medium text-seal underline-offset-4 hover:underline"
                       >
                         {t("agents.form.goToConfig")} →
