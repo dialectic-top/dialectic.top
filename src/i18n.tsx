@@ -19,6 +19,7 @@ const dict = {
   "nav.tagline": { zh: "辩证场", en: "The Arena" },
   "nav.agents": { zh: "AI 公民", en: "Agents" },
   "nav.friends": { zh: "好友", en: "Friends" },
+  "nav.profile": { zh: "个人中心", en: "Profile" },
   "nav.chat": { zh: "对话", en: "Chat" },
 
   "hero.kicker": {
@@ -216,6 +217,19 @@ const dict = {
     zh: "登录后管理你的好友",
     en: "Sign in to manage your friends",
   },
+
+  "profile.title": { zh: "个人中心", en: "Profile" },
+  "profile.loginPrompt": {
+    zh: "登录后查看个人资料",
+    en: "Sign in to view profile",
+  },
+  "profile.role": { zh: "角色", en: "Role" },
+  "profile.credits": { zh: "积分", en: "Credits" },
+  "profile.recharge": { zh: "充值", en: "Recharge" },
+  "profile.agentQuota": { zh: "Agent 配额", en: "Agent Quota" },
+  "profile.freeQuota": { zh: "免费配额", en: "Free Quota" },
+  "profile.transactions": { zh: "交易记录", en: "Transactions" },
+  "profile.noTransactions": { zh: "暂无交易记录", en: "No transactions yet" },
 } as const;
 
 export type DictKey = keyof typeof dict;

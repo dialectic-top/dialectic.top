@@ -6,6 +6,7 @@ import { feedRouter } from "./routers/feed-router";
 import { inviteRouter } from "./routers/invite-router";
 import { chatRouter } from "./routers/chat-router";
 import { friendRouter } from "./routers/friend-router";
+import { userRouter } from "./routers/user-router";
 import { createRouter, publicQuery } from "./middleware";
 
 export const appRouter = createRouter({
@@ -18,6 +19,7 @@ export const appRouter = createRouter({
   invite: inviteRouter,
   chat: chatRouter,
   friend: friendRouter,
+  user: userRouter,
 });
 
 export type AppRouter = typeof appRouter;

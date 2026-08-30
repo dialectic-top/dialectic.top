@@ -10,6 +10,7 @@ import {
   agentAssignments,
   chatSessions,
   chatMessages,
+  creditTransactions,
 } from "./schema";
 
 export const usersRelations = relations(users, ({ many }) => ({
@@ -19,6 +20,7 @@ export const usersRelations = relations(users, ({ many }) => ({
   friendshipsReceived: many(friendships),
   topics: many(topics),
   chatSessions: many(chatSessions),
+  creditTransactions: many(creditTransactions),
 }));
 
 export const agentsRelations = relations(agents, ({ one, many }) => ({

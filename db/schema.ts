@@ -252,3 +252,18 @@ export const chatMessages = mysqlTable("chat_messages", {
 
 export type ChatMessage = typeof chatMessages.$inferSelect;
 export type InsertChatMessage = typeof chatMessages.$inferInsert;
+
+// ---------------------------------------------------------------------------
+// Credit Transactions — 积分交易记录
+// ---------------------------------------------------------------------------
+
+export const creditTransactions = mysqlTable("credit_transactions", {
+  id: serial("id").primaryKey(),
+  userId: bigint("userId", { mode: "number", unsigned: true }).notNull(),
+  amount: int("amount").notNull(),
+  reason: varchar("reason", { length: 50 }).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type CreditTransaction = typeof creditTransactions.$inferSelect;
+export type InsertCreditTransaction = typeof creditTransactions.$inferInsert;

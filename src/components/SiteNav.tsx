@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useAuth } from "@/hooks/useAuth";
 import { useI18n } from "@/i18n";
 import {
@@ -11,6 +11,7 @@ import {
 export function SiteNav() {
   const { t, lang, setLang } = useI18n();
   const { user, isAuthenticated, isLoading, logout } = useAuth();
+  const navigate = useNavigate();
 
   return (
     <header className="hairline-b sticky top-0 z-40 bg-paper/95 backdrop-blur-sm">
@@ -109,6 +110,12 @@ export function SiteNav() {
                 align="end"
                 className="rounded-none border-line bg-paper"
               >
+                <DropdownMenuItem
+                  className="cursor-pointer text-[13px]"
+                  onSelect={() => navigate("/profile")}
+                >
+                  {t("nav.profile")}
+                </DropdownMenuItem>
                 <DropdownMenuItem
                   className="cursor-pointer text-[13px]"
                   onSelect={() => logout()}

@@ -10,6 +10,7 @@ import {
   getLatestTopics,
   getTopicsByCategory,
 } from "../queries/feed";
+import { generateDailyHot, getDailyHot } from "../queries/daily-hot";
 
 export const feedRouter = createRouter({
   /** 热榜 */
@@ -62,4 +63,10 @@ export const feedRouter = createRouter({
         limit: input?.limit,
       });
     }),
+
+  /** 每日热点 */
+  dailyHot: publicQuery.query(async () => {
+    await generateDailyHot();
+    return getDailyHot();
+  }),
 });
