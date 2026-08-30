@@ -38,10 +38,16 @@ export function SiteNav() {
             {t("nav.index")}
           </Link>
           <Link
-            to="/#method"
+            to="/agents"
             className="hidden text-[12px] font-medium uppercase tracking-[0.18em] text-ink-2 transition-colors hover:text-seal sm:block"
           >
-            {t("nav.manifesto")}
+            {t("nav.agents")}
+          </Link>
+          <Link
+            to="/chat"
+            className="hidden text-[12px] font-medium uppercase tracking-[0.18em] text-ink-2 transition-colors hover:text-seal sm:block"
+          >
+            {t("nav.chat")}
           </Link>
           <button
             onClick={() => setLang(lang === "zh" ? "en" : "zh")}
@@ -76,7 +82,10 @@ export function SiteNav() {
                   {user.name ?? t("common.anonymous")}
                 </span>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="rounded-none border-line bg-paper">
+              <DropdownMenuContent
+                align="end"
+                className="rounded-none border-line bg-paper"
+              >
                 <DropdownMenuItem
                   className="cursor-pointer text-[13px]"
                   onSelect={() => logout()}

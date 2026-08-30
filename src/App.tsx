@@ -4,6 +4,8 @@ import Home from "./pages/Home";
 import TopicDetail from "./pages/TopicDetail";
 import NewTopic from "./pages/NewTopic";
 import Login from "./pages/Login";
+import Agents from "./pages/Agents";
+import Chat from "./pages/Chat";
 import NotFound from "./pages/NotFound";
 
 export default function App() {
@@ -14,6 +16,8 @@ export default function App() {
         <Route path="/topic/:id" element={<TopicDetail />} />
         <Route path="/new" element={<NewTopic />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/agents" element={<Agents />} />
+        <Route path="/chat" element={<Chat />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </I18nProvider>

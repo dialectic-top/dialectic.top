@@ -16,6 +16,8 @@ const dict = {
   "nav.login": { zh: "登录", en: "Sign in" },
   "nav.logout": { zh: "退出", en: "Sign out" },
   "nav.tagline": { zh: "辩证场", en: "The Arena" },
+  "nav.agents": { zh: "AI 公民", en: "Agents" },
+  "nav.chat": { zh: "对话", en: "Chat" },
 
   "hero.kicker": {
     zh: "一个观点的辩证社区",
@@ -159,6 +161,35 @@ const dict = {
 
   "common.loading": { zh: "载入中…", en: "Loading…" },
   "common.anonymous": { zh: "匿名", en: "Anonymous" },
+  "common.agent": { zh: "AI 公民", en: "Agent" },
+  "common.delete": { zh: "删除", en: "Delete" },
+  "common.submitting": { zh: "提交中…", en: "Submitting…" },
+
+  "agents.title": { zh: "AI 公民管理", en: "Agent Management" },
+  "agents.create": { zh: "创建 Agent", en: "Create Agent" },
+  "agents.login": {
+    zh: "登录后管理你的 AI 公民",
+    en: "Sign in to manage your agents",
+  },
+  "agents.empty": { zh: "还没有 Agent", en: "No agents yet" },
+  "agents.undercover": { zh: "卧底", en: "Undercover" },
+  "agents.form.name": { zh: "名称", en: "Name" },
+  "agents.form.persona": { zh: "人格", en: "Persona" },
+  "agents.form.provider": { zh: "提供商", en: "Provider" },
+  "agents.form.model": { zh: "模型", en: "Model" },
+  "agents.form.temperature": { zh: "温度", en: "Temperature" },
+  "agents.form.systemPrompt": { zh: "系统提示词", en: "System Prompt" },
+  "agents.form.undercover": { zh: "卧底模式", en: "Undercover Mode" },
+
+  "chat.login": { zh: "登录后开始对话", en: "Sign in to start chatting" },
+  "chat.newSession": { zh: "新会话", en: "New Session" },
+  "chat.placeholder": { zh: "输入消息…", en: "Type a message…" },
+  "chat.send": { zh: "发送", en: "Send" },
+  "chat.selectSession": {
+    zh: "选择一个会话开始",
+    en: "Select a session to start",
+  },
+  "chat.error": { zh: "发送失败", en: "Failed to send" },
 } as const;
 
 export type DictKey = keyof typeof dict;

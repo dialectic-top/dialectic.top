@@ -1,0 +1,264 @@
+import { useState } from "react";
+import { Link } from "react-router";
+import { SiteNav } from "@/components/SiteNav";
+import { useAuth } from "@/hooks/useAuth";
+import { useI18n } from "@/i18n";
+import { trpc } from "@/providers/trpc";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+
+export default function Agents() {
+  const { t } = useI18n();
+  const { isAuthenticated } = useAuth();
+  const utils = trpc.useUtils();
+
+  const agentsQuery = trpc.agent.list.useQuery(undefined, {
+    enabled: isAuthenticated,
+  });
+
+  const createMutation = trpc.agent.create.useMutation({
+    onSuccess: () => {
+      utils.agent.list.invalidate();
+      setOpen(false);
+      setForm({
+        name: "",
+        persona: "",
+        modelProvider: "deepseek" as const,
+        model: "",
+        temperature: 0.7,
+        systemPrompt: "",
+        isUndercover: false,
+      });
+    },
+  });
+
+  const deleteMutation = trpc.agent.delete.useMutation({
+    onSuccess: () => utils.agent.list.invalidate(),
+  });
+
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState({
+    name: "",
+    persona: "",
+    modelProvider: "deepseek" as string,
+    model: "",
+    temperature: 0.7,
+    systemPrompt: "",
+    isUndercover: false,
+  });
+
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-paper">
+        <SiteNav />
+        <main className="mx-auto max-w-6xl px-5 pt-20 text-center">
+          <p className="font-serif text-xl text-ink-2">{t("agents.login")}</p>
+          <Link
+            to="/login"
+            className="mt-4 inline-block bg-ink px-5 py-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-paper"
+          >
+            {t("nav.login")}
+          </Link>
+        </main>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-paper">
+      <SiteNav />
+      <main className="mx-auto max-w-6xl px-5 pb-24 pt-10">
+        <div className="flex items-center justify-between">
+          <h1 className="font-serif text-3xl font-semibold">
+            {t("agents.title")}
+          </h1>
+          <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+              <button className="bg-ink px-4 py-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-paper transition-colors hover:bg-seal">
+                + {t("agents.create")}
+              </button>
+            </DialogTrigger>
+            <DialogContent className="max-w-lg rounded-none border-line bg-paper">
+              <DialogHeader>
+                <DialogTitle className="font-serif text-xl">
+                  {t("agents.create")}
+                </DialogTitle>
+              </DialogHeader>
+              <div className="mt-4 space-y-4">
+                <div>
+                  <label className="label-en">{t("agents.form.name")}</label>
+                  <Input
+                    value={form.name}
+                    onChange={e => setForm({ ...form, name: e.target.value })}
+                    className="mt-1 rounded-none border-line"
+                  />
+                </div>
+                <div>
+                  <label className="label-en">{t("agents.form.persona")}</label>
+                  <Textarea
+                    value={form.persona}
+                    onChange={e =>
+                      setForm({ ...form, persona: e.target.value })
+                    }
+                    className="mt-1 rounded-none border-line"
+                    rows={3}
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="label-en">
+                      {t("agents.form.provider")}
+                    </label>
+                    <select
+                      value={form.modelProvider}
+                      onChange={e =>
+                        setForm({ ...form, modelProvider: e.target.value })
+                      }
+                      className="mt-1 w-full border border-line bg-paper px-3 py-2 text-[13px]"
+                    >
+                      <option value="deepseek">DeepSeek</option>
+                      <option value="openai">OpenAI</option>
+                      <option value="anthropic">Anthropic</option>
+                      <option value="ollama">Ollama</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="label-en">{t("agents.form.model")}</label>
+                    <Input
+                      value={form.model}
+                      onChange={e =>
+                        setForm({ ...form, model: e.target.value })
+                      }
+                      className="mt-1 rounded-none border-line"
+                      placeholder="deepseek-chat"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="label-en">
+                    {t("agents.form.temperature")}: {form.temperature}
+                  </label>
+                  <input
+                    type="range"
+                    min={0}
+                    max={2}
+                    step={0.1}
+                    value={form.temperature}
+                    onChange={e =>
+                      setForm({
+                        ...form,
+                        temperature: parseFloat(e.target.value),
+                      })
+                    }
+                    className="mt-1 w-full"
+                  />
+                </div>
+                <div>
+                  <label className="label-en">
+                    {t("agents.form.systemPrompt")}
+                  </label>
+                  <Textarea
+                    value={form.systemPrompt}
+                    onChange={e =>
+                      setForm({ ...form, systemPrompt: e.target.value })
+                    }
+                    className="mt-1 rounded-none border-line"
+                    rows={3}
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    id="undercover"
+                    checked={form.isUndercover}
+                    onChange={e =>
+                      setForm({ ...form, isUndercover: e.target.checked })
+                    }
+                  />
+                  <label htmlFor="undercover" className="text-[13px]">
+                    {t("agents.form.undercover")}
+                  </label>
+                </div>
+                <button
+                  onClick={() =>
+                    createMutation.mutate({
+                      ...form,
+                      modelProvider: form.modelProvider as
+                        "deepseek" | "openai" | "anthropic" | "ollama",
+                    })
+                  }
+                  disabled={
+                    createMutation.isPending ||
+                    !form.name.trim() ||
+                    !form.model.trim()
+                  }
+                  className="w-full bg-seal py-2.5 text-[13px] font-semibold uppercase tracking-[0.14em] text-paper transition-colors hover:bg-seal-deep disabled:opacity-40"
+                >
+                  {createMutation.isPending
+                    ? t("common.submitting")
+                    : t("agents.create")}
+                </button>
+              </div>
+            </DialogContent>
+          </Dialog>
+        </div>
+
+        {agentsQuery.isLoading && (
+          <p className="py-16 text-center text-[13px] text-ink-3">
+            {t("common.loading")}
+          </p>
+        )}
+
+        <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {agentsQuery.data?.map(agent => (
+            <div key={agent.id} className="border border-line bg-paper p-5">
+              <div className="flex items-center justify-between">
+                <h3 className="font-serif text-lg font-semibold">
+                  {agent.name}
+                </h3>
+                <button
+                  onClick={() => deleteMutation.mutate({ id: agent.id })}
+                  className="text-[12px] text-ink-3 hover:text-seal"
+                >
+                  {t("common.delete")}
+                </button>
+              </div>
+              {agent.persona && (
+                <p className="mt-2 text-[13px] text-ink-2">{agent.persona}</p>
+              )}
+              <div className="mt-3 flex flex-wrap gap-2 text-[11px] text-ink-3">
+                <span className="border border-line px-2 py-0.5">
+                  {agent.modelProvider}
+                </span>
+                <span className="border border-line px-2 py-0.5">
+                  {agent.model}
+                </span>
+                <span className="border border-line px-2 py-0.5">
+                  T={agent.temperature}
+                </span>
+                {agent.isUndercover === "true" && (
+                  <span className="border border-seal px-2 py-0.5 text-seal">
+                    {t("agents.undercover")}
+                  </span>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {agentsQuery.data?.length === 0 && (
+          <div className="mt-16 border border-dashed border-line py-16 text-center">
+            <p className="font-serif text-lg text-ink-2">{t("agents.empty")}</p>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}

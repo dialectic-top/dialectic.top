@@ -17,6 +17,8 @@ type ArgumentVM = {
   createdAt: Date;
   endorsementCount: number;
   viewerEndorsed: boolean;
+  isAgent: "true" | "false";
+  agentName?: string | null;
 };
 
 function padNo(id: number) {
@@ -40,19 +42,31 @@ function ArgumentCard({
       </p>
       <div className="mt-5 flex items-center justify-between border-t border-line pt-3">
         <div className="flex items-center gap-2 text-[12px] text-ink-3">
-          {arg.authorAvatar ? (
-            <img src={arg.authorAvatar} alt="" className="h-5 w-5 rounded-full" />
+          {arg.isAgent === "true" ? (
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-seal text-[10px] text-paper">
+              🤖
+            </span>
+          ) : arg.authorAvatar ? (
+            <img
+              src={arg.authorAvatar}
+              alt=""
+              className="h-5 w-5 rounded-full"
+            />
           ) : (
             <span className="flex h-5 w-5 items-center justify-center rounded-full bg-ink text-[10px] text-paper">
               {(arg.authorName ?? "?").slice(0, 1)}
             </span>
           )}
-          <span>{arg.authorName ?? t("common.anonymous")}</span>
+          <span>
+            {arg.isAgent === "true"
+              ? `🤖 ${arg.agentName ?? t("common.agent")}`
+              : (arg.authorName ?? t("common.anonymous"))}
+          </span>
           <span aria-hidden>·</span>
           <span>
             {new Date(arg.createdAt).toLocaleDateString(
               lang === "zh" ? "zh-CN" : "en-US",
-              { month: "short", day: "numeric" },
+              { month: "short", day: "numeric" }
             )}
           </span>
         </div>
@@ -104,8 +118,13 @@ function SideColumn({
             {t(`topic.empty.${side}` as DictKey)}
           </p>
         )}
-        {args.map((a) => (
-          <ArgumentCard key={a.id} arg={a} canEndorse={canEndorse} onEndorse={onEndorse} />
+        {args.map(a => (
+          <ArgumentCard
+            key={a.id}
+            arg={a}
+            canEndorse={canEndorse}
+            onEndorse={onEndorse}
+          />
         ))}
       </div>
     </div>
@@ -122,7 +141,7 @@ export default function TopicDetail() {
 
   const topicQuery = trpc.debate.get.useQuery(
     { id: topicId },
-    { enabled: Number.isFinite(topicId) && topicId > 0 },
+    { enabled: Number.isFinite(topicId) && topicId > 0 }
   );
 
   const [side, setSide] = useState<ArgumentSide>("thesis");
@@ -156,9 +175,15 @@ export default function TopicDetail() {
   const bySideDesc = (a: ArgumentVM, b: ArgumentVM) =>
     b.endorsementCount - a.endorsementCount || b.id - a.id;
 
-  const thesis = (data?.arguments ?? []).filter((a) => a.side === "thesis").sort(bySideDesc);
-  const antithesis = (data?.arguments ?? []).filter((a) => a.side === "antithesis").sort(bySideDesc);
-  const synthesis = (data?.arguments ?? []).filter((a) => a.side === "synthesis").sort(bySideDesc);
+  const thesis = (data?.arguments ?? [])
+    .filter(a => a.side === "thesis")
+    .sort(bySideDesc);
+  const antithesis = (data?.arguments ?? [])
+    .filter(a => a.side === "antithesis")
+    .sort(bySideDesc);
+  const synthesis = (data?.arguments ?? [])
+    .filter(a => a.side === "synthesis")
+    .sort(bySideDesc);
 
   return (
     <div className="min-h-screen bg-paper">
@@ -173,7 +198,9 @@ export default function TopicDetail() {
         </Link>
 
         {topicQuery.isLoading && (
-          <p className="py-24 text-center text-[13px] text-ink-3">{t("common.loading")}</p>
+          <p className="py-24 text-center text-[13px] text-ink-3">
+            {t("common.loading")}
+          </p>
         )}
 
         {!topicQuery.isLoading && !data && (
@@ -187,8 +214,12 @@ export default function TopicDetail() {
             {/* ── Topic header ─────────────────────────────── */}
             <header className="mt-8">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] uppercase tracking-[0.22em] text-ink-3">
-                <span className="font-serif italic normal-case">{padNo(data.id)}</span>
-                <span className="text-seal">{t(`cat.${data.category}` as DictKey)}</span>
+                <span className="font-serif italic normal-case">
+                  {padNo(data.id)}
+                </span>
+                <span className="text-seal">
+                  {t(`cat.${data.category}` as DictKey)}
+                </span>
                 <span>{data.authorName ?? t("common.anonymous")}</span>
                 <span>
                   {new Date(data.createdAt).toLocaleDateString("zh-CN")}
@@ -214,8 +245,14 @@ export default function TopicDetail() {
               </h2>
               {isAuthenticated ? (
                 <div className="mt-5">
-                  <div className="flex flex-wrap gap-2" role="tablist" aria-label={t("compose.side")}>
-                    {(["thesis", "antithesis", "synthesis"] as ArgumentSide[]).map((s) => (
+                  <div
+                    className="flex flex-wrap gap-2"
+                    role="tablist"
+                    aria-label={t("compose.side")}
+                  >
+                    {(
+                      ["thesis", "antithesis", "synthesis"] as ArgumentSide[]
+                    ).map(s => (
                       <button
                         key={s}
                         role="tab"
@@ -236,26 +273,36 @@ export default function TopicDetail() {
                   </div>
                   <Textarea
                     value={body}
-                    onChange={(e) => setBody(e.target.value)}
+                    onChange={e => setBody(e.target.value)}
                     placeholder={t("compose.placeholder")}
                     rows={4}
                     className="mt-4 rounded-none border-line bg-paper font-serif text-[15px] leading-relaxed focus-visible:ring-seal"
                   />
                   <div className="mt-4 flex justify-end">
                     <button
-                      disabled={postMutation.isPending || body.trim().length < 2}
+                      disabled={
+                        postMutation.isPending || body.trim().length < 2
+                      }
                       onClick={() =>
-                        postMutation.mutate({ topicId, side, body: body.trim() })
+                        postMutation.mutate({
+                          topicId,
+                          side,
+                          body: body.trim(),
+                        })
                       }
                       className="bg-seal px-6 py-2.5 text-[13px] font-semibold uppercase tracking-[0.14em] text-paper transition-colors hover:bg-seal-deep disabled:cursor-not-allowed disabled:opacity-40"
                     >
-                      {postMutation.isPending ? t("compose.submitting") : t("compose.submit")}
+                      {postMutation.isPending
+                        ? t("compose.submitting")
+                        : t("compose.submit")}
                     </button>
                   </div>
                 </div>
               ) : (
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border border-dashed border-line px-5 py-6">
-                  <p className="text-[13.5px] text-ink-2">{t("compose.login")}</p>
+                  <p className="text-[13.5px] text-ink-2">
+                    {t("compose.login")}
+                  </p>
                   <button
                     onClick={() => navigate("/login")}
                     className="bg-ink px-5 py-2.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-paper transition-colors hover:bg-seal"
@@ -277,11 +324,21 @@ export default function TopicDetail() {
               </div>
               <div className="flex flex-col gap-10 md:flex-row md:gap-0">
                 <div className="flex-1 md:pr-8">
-                  <SideColumn side="thesis" args={thesis} canEndorse={isAuthenticated} onEndorse={onEndorse} />
+                  <SideColumn
+                    side="thesis"
+                    args={thesis}
+                    canEndorse={isAuthenticated}
+                    onEndorse={onEndorse}
+                  />
                 </div>
                 <div className="hidden w-px bg-line md:block" />
                 <div className="flex-1 md:pl-8">
-                  <SideColumn side="antithesis" args={antithesis} canEndorse={isAuthenticated} onEndorse={onEndorse} />
+                  <SideColumn
+                    side="antithesis"
+                    args={antithesis}
+                    canEndorse={isAuthenticated}
+                    onEndorse={onEndorse}
+                  />
                 </div>
               </div>
             </section>
@@ -299,21 +356,25 @@ export default function TopicDetail() {
                   {synthesis.length}
                 </span>
               </header>
-              <p className="mt-2 text-[12px] text-paper/60">{t("side.synthesis.hint")}</p>
+              <p className="mt-2 text-[12px] text-paper/60">
+                {t("side.synthesis.hint")}
+              </p>
               <div className="mt-6 grid gap-4 md:grid-cols-2">
                 {synthesis.length === 0 && (
                   <p className="border border-dashed border-paper/25 px-5 py-8 text-center text-[13px] italic text-paper/50 md:col-span-2">
                     {t("topic.empty.synthesis")}
                   </p>
                 )}
-                {synthesis.map((a) => (
+                {synthesis.map(a => (
                   <article key={a.id} className="border border-paper/20 p-5">
                     <p className="whitespace-pre-wrap font-serif text-[15px] leading-[1.85] text-paper/90">
                       {a.body}
                     </p>
                     <div className="mt-5 flex items-center justify-between border-t border-paper/15 pt-3">
                       <span className="text-[12px] text-paper/50">
-                        {a.authorName ?? t("common.anonymous")}
+                        {a.isAgent === "true"
+                          ? `🤖 ${t("common.agent")}`
+                          : (a.authorName ?? t("common.anonymous"))}
                       </span>
                       <SealButton
                         count={a.endorsementCount}
