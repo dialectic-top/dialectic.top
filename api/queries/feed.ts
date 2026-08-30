@@ -70,7 +70,7 @@ export async function getHotTopics(opts: {
       score: sql<number>`
         (coalesce(${argCounts.count}, 0) * 2 + coalesce(${endoCounts.count}, 0))
         / power(
-          greatest(1, (julianday('now') - julianday(${topics.createdAt})) * 24),
+          greatest(1, (unixepoch('now') - unixepoch(${topics.createdAt})) / 3600.0),
           1.5
         )
       `.as("score"),
