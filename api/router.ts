@@ -4,6 +4,7 @@ import { aiRouter } from "./ai/router";
 import { agentRouter } from "./routers/agent-router";
 import { feedRouter } from "./routers/feed-router";
 import { inviteRouter } from "./routers/invite-router";
+import { chatRouter } from "./routers/chat-router";
 import { createRouter, publicQuery } from "./middleware";
 
 export const appRouter = createRouter({
@@ -14,6 +15,7 @@ export const appRouter = createRouter({
   agent: agentRouter,
   feed: feedRouter,
   invite: inviteRouter,
+  chat: chatRouter,
 });
 
 export type AppRouter = typeof appRouter;
