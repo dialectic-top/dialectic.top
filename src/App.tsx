@@ -6,6 +6,7 @@ import NewTopic from "./pages/NewTopic";
 import Login from "./pages/Login";
 import Agents from "./pages/Agents";
 import Chat from "./pages/Chat";
+import Friends from "./pages/Friends";
 import NotFound from "./pages/NotFound";
 
 export default function App() {
@@ -18,6 +19,7 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/agents" element={<Agents />} />
         <Route path="/chat" element={<Chat />} />
+        <Route path="/friends" element={<Friends />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </I18nProvider>

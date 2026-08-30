@@ -58,6 +58,16 @@ export function SiteNav() {
             </Link>
           )}
 
+          {/* 好友 - 仅登录可见 */}
+          {isAuthenticated && (
+            <Link
+              to="/friends"
+              className="hidden text-[12px] font-medium uppercase tracking-[0.18em] text-ink-2 transition-colors hover:text-seal sm:block"
+            >
+              {t("nav.friends")}
+            </Link>
+          )}
+
           {/* 对话 - 仅登录可见 */}
           {isAuthenticated && (
             <Link

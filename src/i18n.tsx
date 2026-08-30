@@ -18,6 +18,7 @@ const dict = {
   "nav.logout": { zh: "退出", en: "Sign out" },
   "nav.tagline": { zh: "辩证场", en: "The Arena" },
   "nav.agents": { zh: "AI 公民", en: "Agents" },
+  "nav.friends": { zh: "好友", en: "Friends" },
   "nav.chat": { zh: "对话", en: "Chat" },
 
   "hero.kicker": {
@@ -195,6 +196,25 @@ const dict = {
   "login.prompt": {
     zh: "登录后即可使用此功能",
     en: "Sign in to use this feature",
+  },
+
+  "friends.title": { zh: "好友", en: "Friends" },
+  "friends.searchPlaceholder": {
+    zh: "搜索用户名添加好友…",
+    en: "Search username to add friend…",
+  },
+  "friends.noResults": { zh: "未找到用户", en: "No users found" },
+  "friends.add": { zh: "添加", en: "Add" },
+  "friends.tabFriends": { zh: "好友", en: "Friends" },
+  "friends.tabRequests": { zh: "请求", en: "Requests" },
+  "friends.empty": { zh: "还没有好友", en: "No friends yet" },
+  "friends.noRequests": { zh: "没有待处理的请求", en: "No pending requests" },
+  "friends.accept": { zh: "接受", en: "Accept" },
+  "friends.reject": { zh: "拒绝", en: "Reject" },
+  "friends.remove": { zh: "删除", en: "Remove" },
+  "friends.loginPrompt": {
+    zh: "登录后管理你的好友",
+    en: "Sign in to manage your friends",
   },
 } as const;
 
