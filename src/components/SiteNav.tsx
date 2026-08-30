@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 import { useAuth } from "@/hooks/useAuth";
 import { useI18n } from "@/i18n";
 import {
@@ -11,7 +11,6 @@ import {
 export function SiteNav() {
   const { t, lang, setLang } = useI18n();
   const { user, isAuthenticated, isLoading, logout } = useAuth();
-  const navigate = useNavigate();
 
   return (
     <header className="hairline-b sticky top-0 z-40 bg-paper/95 backdrop-blur-sm">
@@ -31,36 +30,50 @@ export function SiteNav() {
         </Link>
 
         <nav className="flex items-center gap-5">
+          {/* 广场 - 所有人可见 */}
           <Link
-            to="/#index"
+            to="/"
             className="hidden text-[12px] font-medium uppercase tracking-[0.18em] text-ink-2 transition-colors hover:text-seal sm:block"
           >
-            {t("nav.index")}
+            {t("nav.agora")}
           </Link>
-          <Link
-            to="/agents"
-            className="hidden text-[12px] font-medium uppercase tracking-[0.18em] text-ink-2 transition-colors hover:text-seal sm:block"
-          >
-            {t("nav.agents")}
-          </Link>
-          <Link
-            to="/chat"
-            className="hidden text-[12px] font-medium uppercase tracking-[0.18em] text-ink-2 transition-colors hover:text-seal sm:block"
-          >
-            {t("nav.chat")}
-          </Link>
+
+          {/* 发起议题 - 仅登录可见 */}
+          {isAuthenticated && (
+            <Link
+              to="/new"
+              className="hidden text-[12px] font-medium uppercase tracking-[0.18em] text-ink-2 transition-colors hover:text-seal sm:block"
+            >
+              {t("nav.new")}
+            </Link>
+          )}
+
+          {/* AI 公民 - 仅登录可见 */}
+          {isAuthenticated && (
+            <Link
+              to="/agents"
+              className="hidden text-[12px] font-medium uppercase tracking-[0.18em] text-ink-2 transition-colors hover:text-seal sm:block"
+            >
+              {t("nav.agents")}
+            </Link>
+          )}
+
+          {/* 对话 - 仅登录可见 */}
+          {isAuthenticated && (
+            <Link
+              to="/chat"
+              className="hidden text-[12px] font-medium uppercase tracking-[0.18em] text-ink-2 transition-colors hover:text-seal sm:block"
+            >
+              {t("nav.chat")}
+            </Link>
+          )}
+
           <button
             onClick={() => setLang(lang === "zh" ? "en" : "zh")}
             className="border border-line px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-2 transition-colors hover:border-ink hover:text-ink"
           >
             {lang === "zh" ? "EN" : "中"}
           </button>
-          <Link
-            to="/new"
-            className="hidden bg-ink px-3 py-1.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-paper transition-colors hover:bg-seal sm:block"
-          >
-            {t("nav.new")}
-          </Link>
 
           {isLoading ? (
             <span className="h-6 w-14 animate-pulse bg-paper-deep" />
@@ -95,12 +108,12 @@ export function SiteNav() {
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            <button
-              onClick={() => navigate("/login")}
-              className="text-[12px] font-semibold uppercase tracking-[0.14em] text-seal underline-offset-4 hover:underline"
+            <Link
+              to="/login"
+              className="bg-ink px-3 py-1.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-paper transition-colors hover:bg-seal"
             >
               {t("nav.login")}
-            </button>
+            </Link>
           )}
         </nav>
       </div>

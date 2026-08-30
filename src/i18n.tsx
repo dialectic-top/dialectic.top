@@ -12,6 +12,7 @@ export type Lang = "zh" | "en";
 const dict = {
   "nav.index": { zh: "议题索引", en: "Index" },
   "nav.manifesto": { zh: "方法", en: "Method" },
+  "nav.agora": { zh: "广场", en: "Agora" },
   "nav.new": { zh: "发起议题", en: "New Debate" },
   "nav.login": { zh: "登录", en: "Sign in" },
   "nav.logout": { zh: "退出", en: "Sign out" },
@@ -190,6 +191,11 @@ const dict = {
     en: "Select a session to start",
   },
   "chat.error": { zh: "发送失败", en: "Failed to send" },
+
+  "login.prompt": {
+    zh: "登录后即可使用此功能",
+    en: "Sign in to use this feature",
+  },
 } as const;
 
 export type DictKey = keyof typeof dict;
