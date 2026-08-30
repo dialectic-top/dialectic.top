@@ -62,6 +62,24 @@ export default function Agents() {
     isUndercover: false,
   });
 
+  // 当选择 AI 配置时，自动填充 provider 和 model
+  const handleAiConfigChange = (configId: string) => {
+    const id = configId ? Number(configId) : undefined;
+    const config = aiConfigsQuery.data?.find(
+      (c: { id: number }) => c.id === id
+    );
+    if (config) {
+      setForm({
+        ...form,
+        aiConfigId: id,
+        modelProvider: config.provider,
+        model: config.model,
+      });
+    } else {
+      setForm({ ...form, aiConfigId: id });
+    }
+  };
+
   const applyTemplate = (templateId: string) => {
     const template = getTemplateById(templateId);
     if (!template) return;
@@ -147,14 +165,7 @@ export default function Agents() {
                   </label>
                   <select
                     value={form.aiConfigId ?? ""}
-                    onChange={e =>
-                      setForm({
-                        ...form,
-                        aiConfigId: e.target.value
-                          ? Number(e.target.value)
-                          : undefined,
-                      })
-                    }
+                    onChange={e => handleAiConfigChange(e.target.value)}
                     className="mt-1 w-full border border-line bg-paper px-3 py-2 text-[13px]"
                   >
                     <option value="">
@@ -200,33 +211,27 @@ export default function Agents() {
                     rows={3}
                   />
                 </div>
+
+                {/* 供应商和模型（只读展示） */}
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="label-en">
                       {t("agents.form.provider")}
                     </label>
-                    <select
+                    <input
+                      type="text"
                       value={form.modelProvider}
-                      onChange={e =>
-                        setForm({ ...form, modelProvider: e.target.value })
-                      }
-                      className="mt-1 w-full border border-line bg-paper px-3 py-2 text-[13px]"
-                    >
-                      <option value="deepseek">DeepSeek</option>
-                      <option value="openai">OpenAI</option>
-                      <option value="anthropic">Anthropic</option>
-                      <option value="ollama">Ollama</option>
-                    </select>
+                      readOnly
+                      className="mt-1 w-full border border-line bg-paper-deep/50 px-3 py-2 text-[13px] text-ink-3"
+                    />
                   </div>
                   <div>
                     <label className="label-en">{t("agents.form.model")}</label>
-                    <Input
+                    <input
+                      type="text"
                       value={form.model}
-                      onChange={e =>
-                        setForm({ ...form, model: e.target.value })
-                      }
-                      className="mt-1 rounded-none border-line"
-                      placeholder="deepseek-chat"
+                      readOnly
+                      className="mt-1 w-full border border-line bg-paper-deep/50 px-3 py-2 text-[13px] text-ink-3"
                     />
                   </div>
                 </div>
