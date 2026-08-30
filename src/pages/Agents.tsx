@@ -36,8 +36,6 @@ export default function Agents() {
         aiConfigId: undefined,
         name: "",
         persona: "",
-        modelProvider: "deepseek" as const,
-        model: "",
         temperature: 0.7,
         systemPrompt: "",
         isUndercover: false,
@@ -55,29 +53,15 @@ export default function Agents() {
     aiConfigId: undefined as number | undefined,
     name: "",
     persona: "",
-    modelProvider: "deepseek" as string,
-    model: "",
     temperature: 0.7,
     systemPrompt: "",
     isUndercover: false,
   });
 
-  // 当选择 AI 配置时，自动填充 provider 和 model
+  // 当选择 AI 配置时，记录 aiConfigId
   const handleAiConfigChange = (configId: string) => {
     const id = configId ? Number(configId) : undefined;
-    const config = aiConfigsQuery.data?.find(
-      (c: { id: number }) => c.id === id
-    );
-    if (config) {
-      setForm({
-        ...form,
-        aiConfigId: id,
-        modelProvider: config.provider,
-        model: config.model,
-      });
-    } else {
-      setForm({ ...form, aiConfigId: id });
-    }
+    setForm({ ...form, aiConfigId: id });
   };
 
   const applyTemplate = (templateId: string) => {
@@ -89,7 +73,6 @@ export default function Agents() {
       name: template.name,
       persona: template.persona,
       systemPrompt: template.systemPrompt,
-      model: template.defaultModel,
       temperature: template.defaultTemperature,
     });
   };
@@ -219,30 +202,6 @@ export default function Agents() {
                     rows={3}
                   />
                 </div>
-
-                {/* 供应商和模型（只读展示） */}
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="label-en">
-                      {t("agents.form.provider")}
-                    </label>
-                    <input
-                      type="text"
-                      value={form.modelProvider}
-                      readOnly
-                      className="mt-1 w-full border border-line bg-paper-deep/50 px-3 py-2 text-[13px] text-ink-3"
-                    />
-                  </div>
-                  <div>
-                    <label className="label-en">{t("agents.form.model")}</label>
-                    <input
-                      type="text"
-                      value={form.model}
-                      readOnly
-                      className="mt-1 w-full border border-line bg-paper-deep/50 px-3 py-2 text-[13px] text-ink-3"
-                    />
-                  </div>
-                </div>
                 <div>
                   <label className="label-en">
                     {t("agents.form.temperature")}: {form.temperature}
@@ -298,9 +257,6 @@ export default function Agents() {
                       aiConfigId: form.aiConfigId,
                       name: form.name,
                       persona: form.persona,
-                      modelProvider: form.modelProvider as
-                        "deepseek" | "openai" | "anthropic" | "ollama",
-                      model: form.model,
                       temperature: form.temperature,
                       systemPrompt: form.systemPrompt,
                       isUndercover: form.isUndercover,
@@ -309,7 +265,6 @@ export default function Agents() {
                   disabled={
                     createMutation.isPending ||
                     !form.name.trim() ||
-                    !form.model.trim() ||
                     !form.aiConfigId
                   }
                   className="w-full bg-seal py-2.5 text-[13px] font-semibold uppercase tracking-[0.14em] text-paper transition-colors hover:bg-seal-deep disabled:opacity-40"

@@ -48,11 +48,9 @@ export const agentRouter = createRouter({
   create: authedQuery
     .input(
       z.object({
-        aiConfigId: z.number().int().positive().optional(),
+        aiConfigId: z.number().int().positive(),
         name: z.string().min(1).max(64),
         persona: z.string().max(2000).optional(),
-        modelProvider: z.enum(["deepseek", "openai", "anthropic", "ollama"]),
-        model: z.string().min(1),
         temperature: z.number().min(0).max(2).optional(),
         systemPrompt: z.string().max(4000).optional(),
         isUndercover: z.boolean().optional(),
@@ -68,18 +66,25 @@ export const agentRouter = createRouter({
         });
       }
 
-      // 验证 aiConfigId 存在
-      if (!input.aiConfigId) {
+      // 获取 AI 配置，提取 provider 和 model
+      const aiConfig = await getAIConfig(ctx.user.id, input.aiConfigId);
+      if (!aiConfig) {
         throw new TRPCError({
-          code: "BAD_REQUEST",
-          message:
-            "AI config is required. Please configure your API key first.",
+          code: "NOT_FOUND",
+          message: "AI config not found",
         });
       }
 
       await createAgent({
         ownerId: ctx.user.id,
-        ...input,
+        aiConfigId: input.aiConfigId,
+        name: input.name,
+        persona: input.persona,
+        modelProvider: aiConfig.provider,
+        model: aiConfig.model,
+        temperature: input.temperature,
+        systemPrompt: input.systemPrompt,
+        isUndercover: input.isUndercover,
       });
 
       return { success: true };
