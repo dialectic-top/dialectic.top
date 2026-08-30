@@ -183,6 +183,8 @@ const dict = {
   "agents.form.temperature": { zh: "温度", en: "Temperature" },
   "agents.form.systemPrompt": { zh: "系统提示词", en: "System Prompt" },
   "agents.form.undercover": { zh: "卧底模式", en: "Undercover Mode" },
+  "agents.form.template": { zh: "选择模板", en: "Choose Template" },
+  "agents.form.templatePlaceholder": { zh: "-- 自定义 --", en: "-- Custom --" },
 
   "chat.login": { zh: "登录后开始对话", en: "Sign in to start chatting" },
   "chat.newSession": { zh: "新会话", en: "New Session" },

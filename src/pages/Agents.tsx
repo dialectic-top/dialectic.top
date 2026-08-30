@@ -4,6 +4,7 @@ import { SiteNav } from "@/components/SiteNav";
 import { useAuth } from "@/hooks/useAuth";
 import { useI18n } from "@/i18n";
 import { trpc } from "@/providers/trpc";
+import { AGENT_TEMPLATES, getTemplateById } from "@/lib/agent-templates";
 import {
   Dialog,
   DialogContent,
@@ -44,6 +45,7 @@ export default function Agents() {
   });
 
   const [open, setOpen] = useState(false);
+  const [selectedTemplate, setSelectedTemplate] = useState("");
   const [form, setForm] = useState({
     name: "",
     persona: "",
@@ -53,6 +55,20 @@ export default function Agents() {
     systemPrompt: "",
     isUndercover: false,
   });
+
+  const applyTemplate = (templateId: string) => {
+    const template = getTemplateById(templateId);
+    if (!template) return;
+    setSelectedTemplate(templateId);
+    setForm({
+      ...form,
+      name: template.name,
+      persona: template.persona,
+      systemPrompt: template.systemPrompt,
+      model: template.defaultModel,
+      temperature: template.defaultTemperature,
+    });
+  };
 
   if (!isAuthenticated) {
     return (
@@ -92,6 +108,32 @@ export default function Agents() {
                 </DialogTitle>
               </DialogHeader>
               <div className="mt-4 space-y-4">
+                {/* 模板选择 */}
+                <div>
+                  <label className="label-en">
+                    {t("agents.form.template")}
+                  </label>
+                  <select
+                    value={selectedTemplate}
+                    onChange={e => applyTemplate(e.target.value)}
+                    className="mt-1 w-full border border-line bg-paper px-3 py-2 text-[13px]"
+                  >
+                    <option value="">
+                      {t("agents.form.templatePlaceholder")}
+                    </option>
+                    {AGENT_TEMPLATES.map(tpl => (
+                      <option key={tpl.id} value={tpl.id}>
+                        {tpl.name}
+                      </option>
+                    ))}
+                  </select>
+                  {selectedTemplate && (
+                    <p className="mt-1 text-[12px] text-ink-3">
+                      {getTemplateById(selectedTemplate)?.persona}
+                    </p>
+                  )}
+                </div>
+
                 <div>
                   <label className="label-en">{t("agents.form.name")}</label>
                   <Input
