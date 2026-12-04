@@ -62,14 +62,9 @@ export default app;
 // @hono/node-server, fs and the postgres.js / PGlite drivers.
 declare const __WORKER_BUILD__: boolean | undefined;
 
-if (typeof __WORKER_BUILD__ === "undefined" && env.isProduction) {
-  const { serve } = await import("@hono/node-server");
-  const { serveStaticFiles } = await import("./lib/vite");
-  serveStaticFiles(app);
-
-  // Idempotent bootstrap: apply pending migrations, then seed demo debates
-  // if the arena is empty. Fail-soft: if the database is briefly
-  // unreachable, still serve the frontend.
+if (typeof __WORKER_BUILD__ === "undefined") {
+  // Idempotent bootstrap (dev 与 production 都执行)：应用迁移，库为空时
+  // 写入演示数据。Fail-soft: 数据库暂时不可达时仍提供前端。
   try {
     const { runMigrations } = await import("./queries/connection");
     await runMigrations();
@@ -78,6 +73,13 @@ if (typeof __WORKER_BUILD__ === "undefined" && env.isProduction) {
   } catch (err) {
     console.error("[bootstrap] database bootstrap failed:", err);
   }
+}
+
+if (typeof __WORKER_BUILD__ === "undefined" && env.isProduction) {
+  const { serve } = await import("@hono/node-server");
+  const { serveStaticFiles } = await import("./lib/vite");
+  serveStaticFiles(app);
+
 
   const port = parseInt(process.env.PORT || "3000");
   serve({ fetch: app.fetch, port }, () => {
