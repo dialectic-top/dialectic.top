@@ -49,7 +49,7 @@ export async function verifySessionToken(
 }
 
 export async function authenticateRequest(headers: Headers) {
-  const cookies = cookie.parse(headers.get("cookie") || "");
+  const cookies = cookie.parseCookie(headers.get("cookie") || "");
   const token = cookies[Session.cookieName];
   if (!token) {
     console.warn("[auth] No session cookie found in request.");

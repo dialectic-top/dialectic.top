@@ -149,7 +149,9 @@ export async function appendSessionCookie(
   const opts = getSessionCookieOptions(reqHeaders);
   resHeaders.append(
     "set-cookie",
-    cookie.serialize(Session.cookieName, token, {
+    cookie.stringifySetCookie({
+      name: Session.cookieName,
+      value: token,
       httpOnly: opts.httpOnly,
       path: opts.path,
       sameSite: opts.sameSite?.toLowerCase() as "lax" | "none",

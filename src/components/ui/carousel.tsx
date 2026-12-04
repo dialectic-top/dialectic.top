@@ -93,6 +93,7 @@ function Carousel({
 
   React.useEffect(() => {
     if (!api) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- embla 初始化后同步一次选中状态
     onSelect(api)
     api.on("reInit", onSelect)
     api.on("select", onSelect)

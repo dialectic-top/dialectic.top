@@ -36,7 +36,9 @@ export default function Chat() {
     { enabled: activeSessionId !== null }
   );
 
-  useEffect(() => {
+  const [prevMessagesData, setPrevMessagesData] = useState(messagesQuery.data);
+  if (messagesQuery.data !== prevMessagesData) {
+    setPrevMessagesData(messagesQuery.data);
     if (messagesQuery.data) {
       setMessages(
         messagesQuery.data.items.map(m => ({
@@ -45,7 +47,7 @@ export default function Chat() {
         }))
       );
     }
-  }, [messagesQuery.data]);
+  }
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
