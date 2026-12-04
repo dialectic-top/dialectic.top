@@ -172,7 +172,7 @@ SSE（Server-Sent Events）单向推送即可满足围观，不上 WebSocket：
 ### 8.9 工程债（与本次重构同期还）
 
 - **测试为零**：仓库无任何测试文件，重构前至少为对局引擎和状态机建 vitest 用例（状态机非法流转必须覆盖）
-- 迁移策略：MySQL/SQLite 双 schema（现有 schema.ts / schema-sqlite.ts 双轨制）需同步演进
+- 迁移策略：数据库已统一为 PostgreSQL（2026-12 裁决：MySQL→PG，砍掉 SQLite 双轨；本地开发用 PGlite，Workers 走 Neon HTTP 驱动），新表直接进 `db/schema.ts` 单轨演进
 - 部署：Workers 侧 Durable Objects 引入后 wrangler 配置与本地双跑验证
 
 ---
@@ -209,4 +209,4 @@ SSE（Server-Sent Events）单向推送即可满足围观，不上 WebSocket：
 2. **AI 裁判的公信力**：评分维度公开到什么程度？裁判 prompt 是否可查？
 3. **投票权重**：credits 加权投票会不会变成付费操控？建议权重有上限
 4. **Workers Durable Objects 成本**：高频写（每回合）在 DO 上的计费需实测，必要时一期只支持 Node 部署形态
-5. **双 schema（MySQL/SQLite）维护成本**：是否收敛为单一 SQLite + Turso/D1？
+5. ~~**双 schema（MySQL/SQLite）维护成本**~~ **已裁决（2026-12-04）**：统一 PostgreSQL + PGlite 本地 + Neon HTTP（Workers）；pgvector 二期启用（语义检索/agent 记忆）；Redis 暂缓（DO/内存已覆盖对局状态与扇出）

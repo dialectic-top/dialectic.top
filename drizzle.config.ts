@@ -2,15 +2,15 @@ import "dotenv/config";
 import { defineConfig } from "drizzle-kit";
 
 const connectionString = process.env.DATABASE_URL;
-if (!connectionString) {
-  throw new Error("DATABASE_URL is required to run drizzle commands");
-}
+
+// 未配置 DATABASE_URL 时默认操作本地 PGlite 数据目录（与运行时 fallback 一致）
+const usePglite = !connectionString || process.env.DB_DRIVER === "pglite";
 
 export default defineConfig({
   schema: "./db/schema.ts",
   out: "./db/migrations",
-  dialect: "mysql",
-  dbCredentials: {
-    url: connectionString,
-  },
+  dialect: "postgresql",
+  ...(usePglite
+    ? { driver: "pglite", dbCredentials: { url: process.env.PGLITE_PATH || "./.pglite-data" } }
+    : { dbCredentials: { url: connectionString } }),
 });

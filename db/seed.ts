@@ -15,7 +15,7 @@ async function seed() {
       name: "辩证场编辑部",
       role: "user",
     })
-    .onDuplicateKeyUpdate({ set: { name: "辩证场编辑部" } });
+    .onConflictDoUpdate({ target: users.unionId, set: { name: "辩证场编辑部" } });
 
   const [seedUser] = await db
     .select({ id: users.id })
@@ -31,7 +31,7 @@ async function seed() {
     await db
       .insert(users)
       .values({ unionId: `seed-chorus-${i}`, name: chorusNames[i], role: "user" })
-      .onDuplicateKeyUpdate({ set: { name: chorusNames[i] } });
+      .onConflictDoUpdate({ target: users.unionId, set: { name: chorusNames[i] } });
     const [row] = await db
       .select({ id: users.id })
       .from(users)
@@ -130,35 +130,39 @@ async function seed() {
   ];
 
   for (const st of seedTopics) {
-    const [res] = await db.insert(topics).values({
-      title: st.title,
-      category: st.category,
-      context: st.context,
-      authorId: uid,
-    });
-    const topicId = Number((res as { insertId: number | bigint }).insertId);
+    const [topicRow] = await db
+      .insert(topics)
+      .values({
+        title: st.title,
+        category: st.category,
+        context: st.context,
+        authorId: uid,
+      })
+      .returning({ id: topics.id });
+    const topicId = Number(topicRow.id);
 
     for (const arg of st.args) {
-      const [argRes] = await db.insert(debateArguments).values({
-        topicId,
-        side: arg.side,
-        body: arg.body,
-        authorId: uid,
-      });
-      const argumentId = Number(
-        (argRes as { insertId: number | bigint }).insertId,
-      );
+      const [argRow] = await db
+        .insert(debateArguments)
+        .values({
+          topicId,
+          side: arg.side,
+          body: arg.body,
+          authorId: uid,
+        })
+        .returning({ id: debateArguments.id });
+      const argumentId = Number(argRow.id);
       for (let k = 0; k < Math.min(arg.endorsements, chorusIds.length); k++) {
         await db
           .insert(endorsements)
           .values({ argumentId, userId: chorusIds[k] })
-          .onDuplicateKeyUpdate({ set: { argumentId } });
+          .onConflictDoNothing();
       }
     }
   }
 
   console.log("Done.");
-  process.exit(0); // close MySQL connection pool
+  process.exit(0); // close the database connection pool
 }
 
 seed();

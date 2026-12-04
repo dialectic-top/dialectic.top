@@ -16,20 +16,15 @@ binding = "ASSETS"
 not_found_handling = "single-page-application"
 run_worker_first = ["/api/*"]
 
-# D1 数据库。database_id 在创建数据库后填入：
-#   npx wrangler d1 create dialectic-db
-[[d1_databases]]
-binding = "DB"
-database_name = "dialectic-db"
-database_id = "57a5a7be-8e28-40b8-a6b7-e1320775f602"
+# 数据库：PostgreSQL（Neon 或任何兼容 neon-http 协议的端点），经 secret 注入：
+#   npx wrangler secret put DATABASE_URL   # 形如 postgres://user:pass@host/db
+# Schema 变更后在部署前执行：pnpm db:push
 
 # 非敏感环境变量。敏感值 APP_SECRET 用命令注入（不要写进文件）：
 #   npx wrangler secret put APP_SECRET
 [vars]
 APP_ID = "1a01509b-7a72-82c3-8000-00005d7e8454"
 OWNER_UNION_ID = "d1q3sgljqed7ignv7cjg"
-DB_DRIVER = "sqlite"
-DATABASE_URL = "d1://local"
 NODE_ENV = "production"
 # 可选：GitHub OAuth 登录。在 GitHub 创建 OAuth App（回调
 # https://dialectic.top/api/oauth/github/callback）后取消注释并填写；

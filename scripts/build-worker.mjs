@@ -56,11 +56,11 @@ fs.writeFileSync(path.join(root, "api/embedded-assets.ts"), embeddedTs);
 const workerRedirects = {
   name: "worker-redirects",
   setup(b) {
-    // Swap the Node database connection (better-sqlite3 / mysql2 pull in
-    // native modules and node builtins) for the D1 implementation.
+    // Swap the Node database connection (postgres.js / PGlite pull in node
+    // builtins and WASM assets) for the Neon HTTP implementation.
     b.onResolve({ filter: /(^|\/)connection$/ }, (args) => {
       if (!args.resolveDir.startsWith(path.join(root, "api"))) return null;
-      return { path: path.join(root, "api/queries/connection-d1.ts") };
+      return { path: path.join(root, "api/queries/connection-worker.ts") };
     });
     // dotenv reads the filesystem — meaningless on Workers.
     b.onResolve({ filter: /^dotenv\/config$/ }, () => ({
@@ -90,7 +90,6 @@ const result = await build({
   },
   define: {
     __WORKER_BUILD__: "true",
-    __WORKER_DB_DRIVER__: '"sqlite"',
     "process.env.NODE_ENV": '"production"',
   },
   plugins: [workerRedirects],

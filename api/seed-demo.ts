@@ -1,5 +1,5 @@
-import { eq, sql } from "drizzle-orm";
-import { isSqlite, schema } from "./queries/active";
+import { sql } from "drizzle-orm";
+import { schema } from "./queries/active";
 import { getDb } from "./queries/connection";
 
 const { users, topics, debateArguments, endorsements } = schema;
@@ -97,34 +97,13 @@ const CHORUS = [
   "半山",
 ];
 
-/** mysql2 returns { insertId }, better-sqlite3 returns { lastInsertRowid }. */
-function insertIdOf(res: unknown): number {
-  const r = res as {
-    insertId?: number | bigint;
-    lastInsertRowid?: number | bigint;
-  };
-  return Number(r.insertId ?? r.lastInsertRowid ?? 0);
-}
-
 async function ensureUser(unionId: string, name: string): Promise<number> {
   const db = getDb();
-  if (isSqlite()) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await (db as any)
-      .insert(users)
-      .values({ unionId, name, role: "user" })
-      .onConflictDoUpdate({ target: users.unionId, set: { name } });
-  } else {
-    await db
-      .insert(users)
-      .values({ unionId, name, role: "user" })
-      .onDuplicateKeyUpdate({ set: { name } });
-  }
   const [row] = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(eq(users.unionId, unionId))
-    .limit(1);
+    .insert(users)
+    .values({ unionId, name, role: "user" })
+    .onConflictDoUpdate({ target: users.unionId, set: { name } })
+    .returning({ id: users.id });
   return Number(row.id);
 }
 
@@ -149,7 +128,7 @@ async function doSeedIfEmpty(): Promise<void> {
   const db = getDb();
 
   const [row] = await db
-    .select({ count: sql<number>`cast(count(*) as signed)` })
+    .select({ count: sql<number>`cast(count(*) as integer)` })
     .from(topics);
   if (Number(row?.count ?? 0) > 0) return;
 
@@ -160,35 +139,33 @@ async function doSeedIfEmpty(): Promise<void> {
   }
 
   for (const t of DEMO_TOPICS) {
-    const res = await db.insert(topics).values({
-      title: t.title,
-      category: t.category,
-      context: t.context,
-      authorId,
-    });
-    const topicId = insertIdOf(res);
+    const [topicRow] = await db
+      .insert(topics)
+      .values({
+        title: t.title,
+        category: t.category,
+        context: t.context,
+        authorId,
+      })
+      .returning({ id: topics.id });
+    const topicId = Number(topicRow.id);
 
     for (const arg of t.args) {
-      const argRes = await db.insert(debateArguments).values({
-        topicId,
-        side: arg.side,
-        body: arg.body,
-        authorId,
-      });
-      const argumentId = insertIdOf(argRes);
+      const [argRow] = await db
+        .insert(debateArguments)
+        .values({
+          topicId,
+          side: arg.side,
+          body: arg.body,
+          authorId,
+        })
+        .returning({ id: debateArguments.id });
+      const argumentId = Number(argRow.id);
       for (let k = 0; k < Math.min(arg.seals, chorusIds.length); k++) {
-        if (isSqlite()) {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          await (db as any)
-            .insert(endorsements)
-            .values({ argumentId, userId: chorusIds[k] })
-            .onConflictDoNothing();
-        } else {
-          await db
-            .insert(endorsements)
-            .values({ argumentId, userId: chorusIds[k] })
-            .onDuplicateKeyUpdate({ set: { argumentId } });
-        }
+        await db
+          .insert(endorsements)
+          .values({ argumentId, userId: chorusIds[k] })
+          .onConflictDoNothing();
       }
     }
   }

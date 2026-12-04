@@ -26,11 +26,9 @@ dist-ssr
 .env
 .env.local
 .env.*.local
-# Database
+# Database（本地 PGlite 数据目录；迁移文件需入库供运行时 migrate）
 *.db
-*.sqlite
-*.sqlite3
-db/migrations/*.sql
+.pglite-data/
 # TypeScript cache
 *.tsbuildinfo
 # Build outputs
@@ -40,4 +38,3 @@ build/
 # Test coverage
 coverage/
 .nyc_output/
-*.sqlite-*

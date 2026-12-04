@@ -22,32 +22,20 @@ app.get("/api/health", async c => {
   const report: Record<string, unknown> = { ok: false, ts: Date.now() };
   try {
     const { getDb } = await import("./queries/connection");
-    const { isSqlite } = await import("./queries/active");
+    const { isPglite } = await import("./queries/active");
     const { sql } = await import("drizzle-orm");
     const db = getDb();
-    let tableRows: Array<Record<string, string>>;
-    if (isSqlite()) {
-      // await is a no-op for the sync better-sqlite3 driver and required
-      // for the async D1 driver used on Cloudflare Workers.
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      await (db as any).run(sql`SELECT 1`);
-      report.driver = "sqlite";
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      tableRows = await (db as any).all(
-        sql`SELECT name FROM sqlite_master WHERE type = 'table'`
-      );
-    } else {
-      await db.execute(sql`SELECT 1`);
-      report.driver = "mysql";
-      const tables = await db.execute(
-        sql`SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE()`
-      );
-      tableRows = tables[0] as unknown as Array<Record<string, string>>;
-    }
-    report.dbConnect = true;
-    report.tables = (tableRows ?? []).map(
-      r => r.table_name ?? r.TABLE_NAME ?? r.name
+    await db.execute(sql`SELECT 1`);
+    report.driver = isPglite() ? "pglite" : "postgres";
+    const tables = await db.execute(
+      sql`SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'`
     );
+    // postgres-js 直接返回行数组；neon-http 返回 { rows }
+    const rows = (
+      Array.isArray(tables) ? tables : (tables as { rows?: unknown[] }).rows
+    ) as Array<Record<string, string>> | undefined;
+    report.dbConnect = true;
+    report.tables = (rows ?? []).map(r => r.table_name ?? r.TABLE_NAME);
     report.ok = true;
   } catch (err) {
     report.dbConnect = false;
@@ -71,7 +59,7 @@ export default app;
 // Defined only by the Cloudflare Workers bundle (scripts/build-worker.mjs).
 // The inline typeof check folds to `if (false ...)` there, so the bundler
 // drops this whole Node-only block — including its dynamic imports of
-// @hono/node-server, fs and the native better-sqlite3 driver.
+// @hono/node-server, fs and the postgres.js / PGlite drivers.
 declare const __WORKER_BUILD__: boolean | undefined;
 
 if (typeof __WORKER_BUILD__ === "undefined" && env.isProduction) {
@@ -79,12 +67,12 @@ if (typeof __WORKER_BUILD__ === "undefined" && env.isProduction) {
   const { serveStaticFiles } = await import("./lib/vite");
   serveStaticFiles(app);
 
-  // Idempotent bootstrap: create tables on first boot if missing,
-  // then seed demo debates if the arena is empty. Fail-soft: if the
-  // database is briefly unreachable, still serve the frontend.
+  // Idempotent bootstrap: apply pending migrations, then seed demo debates
+  // if the arena is empty. Fail-soft: if the database is briefly
+  // unreachable, still serve the frontend.
   try {
-    const { ensureSchema } = await import("./ensure-schema");
-    await ensureSchema();
+    const { runMigrations } = await import("./queries/connection");
+    await runMigrations();
     const { seedDemoIfEmpty } = await import("./seed-demo");
     await seedDemoIfEmpty();
   } catch (err) {

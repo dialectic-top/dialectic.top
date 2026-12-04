@@ -66,7 +66,7 @@ export default {
     bindings: Record<string, unknown>,
     ctx: ExecutionContextLike,
   ): Promise<Response> {
-    // Install this request's bindings (env vars, D1, ASSETS) before any
+    // Install this request's bindings (env vars, ASSETS) before any
     // application code reads them.
     setRuntimeEnv(bindings ?? null);
 
