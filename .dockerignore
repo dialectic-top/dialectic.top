@@ -1,0 +1,9 @@
+node_modules
+dist
+dist-worker
+.git
+.wrangler
+.pglite-data
+.env
+*.log
+*.tsbuildinfo
