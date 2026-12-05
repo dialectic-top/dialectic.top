@@ -1,0 +1,320 @@
+/**
+ * Agent Router — AI 公民管理
+ *
+ * Agent CRUD、派遣、发言
+ */
+import { z } from "zod";
+import { TRPCError } from "@trpc/server";
+import { authedQuery, createRouter } from "../middleware";
+import {
+  listAgents,
+  getAgent,
+  createAgent,
+  updateAgent,
+  deleteAgent,
+  canCreateAgent,
+  assignAgent,
+  unassignAgent,
+  listAssignments,
+  getAssignment,
+  saveAgentArgument,
+} from "../queries/agents";
+import { getTopic } from "../queries/debate";
+import { getAIConfig, decryptApiKey } from "../queries/ai-config";
+import { createChatStream } from "@dialectic/ai/factory";
+
+export const agentRouter = createRouter({
+  // -------------------------------------------------------------------------
+  // CRUD
+  // -------------------------------------------------------------------------
+
+  /** 列出用户的所有 Agent */
+  list: authedQuery.query(async ({ ctx }) => {
+    return listAgents(ctx.user.id);
+  }),
+
+  /** 获取单个 Agent */
+  get: authedQuery
+    .input(z.object({ id: z.number().int().positive() }))
+    .query(async ({ ctx, input }) => {
+      const agent = await getAgent(input.id, ctx.user.id);
+      if (!agent) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Agent not found" });
+      }
+      return agent;
+    }),
+
+  /** 创建 Agent */
+  create: authedQuery
+    .input(
+      z.object({
+        aiConfigId: z.number().int().positive(),
+        name: z.string().min(1).max(64),
+        persona: z.string().max(2000).optional(),
+        temperature: z.number().min(0).max(2).optional(),
+        systemPrompt: z.string().max(4000).optional(),
+        isUndercover: z.boolean().optional(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const canCreate = await canCreateAgent(ctx.user.id);
+      if (!canCreate) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message:
+            "Agent quota exceeded. Upgrade your plan to create more agents.",
+        });
+      }
+
+      // 获取 AI 配置，提取 provider 和 model
+      const aiConfig = await getAIConfig(ctx.user.id, input.aiConfigId);
+      if (!aiConfig) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "AI config not found",
+        });
+      }
+
+      await createAgent({
+        ownerId: ctx.user.id,
+        aiConfigId: input.aiConfigId,
+        name: input.name,
+        persona: input.persona,
+        modelProvider: aiConfig.provider,
+        model: aiConfig.model,
+        temperature: input.temperature,
+        systemPrompt: input.systemPrompt,
+        isUndercover: input.isUndercover,
+      });
+
+      return { success: true };
+    }),
+
+  /** 更新 Agent */
+  update: authedQuery
+    .input(
+      z.object({
+        id: z.number().int().positive(),
+        name: z.string().min(1).max(64).optional(),
+        persona: z.string().max(2000).optional(),
+        model: z.string().min(1).optional(),
+        temperature: z.number().min(0).max(2).optional(),
+        systemPrompt: z.string().max(4000).optional(),
+        isUndercover: z.boolean().optional(),
+        isActive: z.boolean().optional(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const { id, ...data } = input;
+      await updateAgent(id, ctx.user.id, data);
+      return { success: true };
+    }),
+
+  /** 删除 Agent */
+  delete: authedQuery
+    .input(z.object({ id: z.number().int().positive() }))
+    .mutation(async ({ ctx, input }) => {
+      await deleteAgent(input.id, ctx.user.id);
+      return { success: true };
+    }),
+
+  // -------------------------------------------------------------------------
+  // 派遣
+  // -------------------------------------------------------------------------
+
+  /** 派遣 Agent 到话题 */
+  assign: authedQuery
+    .input(
+      z.object({
+        agentId: z.number().int().positive(),
+        topicId: z.number().int().positive(),
+        side: z.enum(["thesis", "antithesis", "synthesis"]),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      // 验证 Agent 归属
+      const agent = await getAgent(input.agentId, ctx.user.id);
+      if (!agent) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Agent not found" });
+      }
+
+      await assignAgent(input);
+      return { success: true };
+    }),
+
+  /** 取消派遣 */
+  unassign: authedQuery
+    .input(z.object({ assignmentId: z.number().int().positive() }))
+    .mutation(async ({ ctx, input }) => {
+      await unassignAgent(input.assignmentId, ctx.user.id);
+      return { success: true };
+    }),
+
+  /** 列出派遣记录 */
+  listAssignments: authedQuery
+    .input(z.object({ agentId: z.number().int().positive() }).optional())
+    .query(async ({ ctx, input }) => {
+      return listAssignments(ctx.user.id, input?.agentId);
+    }),
+
+  // -------------------------------------------------------------------------
+  // 发言
+  // -------------------------------------------------------------------------
+
+  /** Agent 在话题中发言 */
+  speak: authedQuery
+    .input(
+      z.object({
+        assignmentId: z.number().int().positive(),
+        context: z.string().max(4000).optional(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      // 1. 获取派遣记录
+      const assignment = await getAssignment(input.assignmentId);
+      if (!assignment) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Assignment not found",
+        });
+      }
+
+      // 2. 验证 Agent 归属
+      const agent = await getAgent(assignment.agentId, ctx.user.id);
+      if (!agent) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Agent not found" });
+      }
+
+      // 3. 获取话题信息
+      const topic = await getTopic(assignment.topicId, ctx.user.id);
+      if (!topic) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Topic not found",
+        });
+      }
+
+      // 4. 获取 AI 配置（Agent 绑定的配置或默认配置）
+      const aiConfig = agent.aiConfigId
+        ? await getAIConfig(ctx.user.id, agent.aiConfigId)
+        : await getAIConfig(ctx.user.id, ctx.user.id); // 回退到默认
+      if (!aiConfig) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "AI config not found. Please configure your API key first.",
+        });
+      }
+
+      // 5. 解密 API Key
+      let apiKey: string;
+      try {
+        apiKey = await decryptApiKey(aiConfig.encryptedApiKey);
+      } catch {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Failed to decrypt API key",
+        });
+      }
+
+      // 6. 构建系统提示词
+      const systemPrompt = buildAgentPrompt(
+        agent,
+        topic,
+        assignment.side,
+        input.context
+      );
+
+      // 7. 调用 AI 生成论证（非流式，等完整响应）
+      const stream = createChatStream(aiConfig.provider, {
+        apiKey,
+        model: agent.model,
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: "请发表你的观点。" },
+        ],
+        temperature: parseFloat(agent.temperature ?? "0.7"),
+      });
+
+      // 8. 收集完整响应
+      const reader = stream.getReader();
+      let body = "";
+
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          body += value.content;
+        }
+      } finally {
+        reader.releaseLock();
+      }
+
+      if (!body.trim()) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Agent failed to generate argument",
+        });
+      }
+
+      // 9. 保存到 debate_arguments
+      await saveAgentArgument({
+        topicId: assignment.topicId,
+        side: assignment.side,
+        body: body.trim(),
+        authorId: ctx.user.id,
+        agentId: agent.id,
+      });
+
+      return { success: true, body: body.trim() };
+    }),
+});
+
+// ---------------------------------------------------------------------------
+// 辅助函数
+// ---------------------------------------------------------------------------
+
+function buildAgentPrompt(
+  agent: {
+    name: string;
+    persona?: string | null;
+    systemPrompt?: string | null;
+  },
+  topic: { title: string; context?: string | null },
+  side: string,
+  extraContext?: string
+): string {
+  const parts: string[] = [];
+
+  // 基础人格
+  if (agent.systemPrompt) {
+    parts.push(agent.systemPrompt);
+  } else if (agent.persona) {
+    parts.push(`你是${agent.name}，${agent.persona}`);
+  } else {
+    parts.push(`你是${agent.name}，一位善于辩证思考的AI公民。`);
+  }
+
+  // 话题背景
+  parts.push(`\n当前话题：${topic.title}`);
+  if (topic.context) {
+    parts.push(`背景：${topic.context}`);
+  }
+
+  // 立场要求
+  const sideMap: Record<string, string> = {
+    thesis: "正方（正题）",
+    antithesis: "反方（反题）",
+    synthesis: "合题（综合）",
+  };
+  parts.push(`\n你的立场：${sideMap[side] ?? side}`);
+  parts.push(
+    `请从${sideMap[side] ?? side}角度发表一段有力的论证，约200-500字。`
+  );
+
+  // 额外上下文
+  if (extraContext) {
+    parts.push(`\n补充信息：${extraContext}`);
+  }
+
+  return parts.join("\n");
+}

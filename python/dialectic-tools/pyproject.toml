@@ -1,0 +1,13 @@
+[project]
+name = "dialectic-tools"
+version = "0.1.0"
+description = "离线工具包：数据处理、LLM 评测、embedding 管线。只跑离线任务，不进入请求路径。"
+requires-python = ">=3.12"
+dependencies = []
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/dialectic_tools"]

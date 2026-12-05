@@ -1,0 +1,15 @@
+# uv workspace 根（虚拟项目，不构建自身，仅聚合成员依赖）。
+# 与 pnpm-workspace.yaml 构成双轨：JS/TS 包在 apps/ 与 packages/，
+# Python 包在 python/。moon 作为后续统一任务编排的预留选项，
+# 见 docs/monorepo-redesign.md「双轨与任务编排」。
+[project]
+name = "dialectic-top-python"
+version = "0.0.0"
+requires-python = ">=3.12"
+dependencies = ["dialectic-tools"]
+
+[tool.uv.workspace]
+members = ["python/*"]
+
+[tool.uv.sources]
+dialectic-tools = { workspace = true }

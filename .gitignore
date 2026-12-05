@@ -41,3 +41,8 @@ coverage/
 
 # Wrangler 本地状态
 .wrangler/
+# Python（uv workspace，uv.lock 需入库）
+.venv
+__pycache__/
+*.py[cod]
+

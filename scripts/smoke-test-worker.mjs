@@ -17,14 +17,16 @@ if (!databaseUrl) {
   console.log(
     "SKIP: SMOKE_DATABASE_URL not set — the Workers bundle talks to " +
       "PostgreSQL over HTTP (Neon driver), no offline shim is available.\n" +
-      "Point it at any reachable postgres:// URL to run the smoke test.",
+      "Point it at any reachable postgres:// URL to run the smoke test."
   );
   process.exit(0);
 }
 
 const bundle = path.join(root, "dist-worker/worker.js");
 if (!fs.existsSync(bundle)) {
-  console.error("dist-worker/worker.js not found — run pnpm build:worker first");
+  console.error(
+    "dist-worker/worker.js not found — run pnpm build:worker first"
+  );
   process.exit(1);
 }
 
@@ -47,7 +49,7 @@ async function call(pathname, accept) {
       headers: accept ? { accept } : {},
     }),
     bindings,
-    ctx,
+    ctx
   );
   const text = await res.text();
   return { status: res.status, body: text.slice(0, 400) };
@@ -57,12 +59,12 @@ const results = {};
 results.health = await call("/api/health");
 results.ping = await call("/api/trpc/ping");
 results.topicList = await call(
-  `/api/trpc/debate.list?batch=1&input=${encodeURIComponent("{}")}`,
+  `/api/trpc/debate.list?batch=1&input=${encodeURIComponent("{}")}`
 );
 results.topicGet = await call(
   `/api/trpc/debate.get?batch=1&input=${encodeURIComponent(
-    JSON.stringify({ 0: { json: { id: 1 } } }),
-  )}`,
+    JSON.stringify({ 0: { json: { id: 1 } } })
+  )}`
 );
 results.stats = await call("/api/trpc/debate.stats?batch=1&input=%7B%7D");
 results.spaFallback = await call("/topic/1", "text/html");

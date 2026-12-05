@@ -1,0 +1,13 @@
+{
+  "name": "@dialectic/contracts",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./constants": "./constants.ts",
+    "./errors": "./errors.ts",
+    "./types": "./types.ts"
+  },
+  "dependencies": {
+    "@dialectic/db": "workspace:*"
+  }
+}

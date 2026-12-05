@@ -1,5 +1,5 @@
 /**
- * Bundles api/worker.ts into dist-worker/worker.js for Cloudflare Workers.
+ * Bundles apps/server/worker.ts into dist-worker/worker.js for Cloudflare Workers.
  *
  * Pass --embed-assets to inline dist/public into the bundle (single-file
  * deployment); without it an empty manifest is generated and the deployment
@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const embedAssets = process.argv.includes("--embed-assets");
 
-// --- Generate api/embedded-assets.ts -------------------------------------
+// --- Generate apps/server/embedded-assets.ts ---------------------------
 const distPublic = path.join(root, "dist/public");
 const manifest = {};
 
@@ -50,17 +50,18 @@ export function getEmbeddedAsset(pathname: string): Uint8Array | undefined {
   return bytes;
 }
 `;
-fs.writeFileSync(path.join(root, "api/embedded-assets.ts"), embeddedTs);
+fs.writeFileSync(path.join(root, "apps/server/embedded-assets.ts"), embeddedTs);
 
 // --- Bundle ---------------------------------------------------------------
+const serverRoot = path.join(root, "apps/server");
 const workerRedirects = {
   name: "worker-redirects",
   setup(b) {
     // Swap the Node database connection (postgres.js / PGlite pull in node
     // builtins and WASM assets) for the Neon HTTP implementation.
-    b.onResolve({ filter: /(^|\/)connection$/ }, (args) => {
-      if (!args.resolveDir.startsWith(path.join(root, "api"))) return null;
-      return { path: path.join(root, "api/queries/connection-worker.ts") };
+    b.onResolve({ filter: /(^|\/)connection$/ }, args => {
+      if (!args.resolveDir.startsWith(serverRoot)) return null;
+      return { path: path.join(serverRoot, "queries/connection-worker.ts") };
     });
     // dotenv reads the filesystem — meaningless on Workers.
     b.onResolve({ filter: /^dotenv\/config$/ }, () => ({
@@ -70,7 +71,7 @@ const workerRedirects = {
 };
 
 const result = await build({
-  entryPoints: [path.join(root, "api/worker.ts")],
+  entryPoints: [path.join(serverRoot, "worker.ts")],
   outfile: path.join(root, "dist-worker/worker.js"),
   bundle: true,
   platform: "neutral",
@@ -82,12 +83,6 @@ const result = await build({
   // Workers is a web-API runtime: prefer browser/worker export conditions
   // (e.g. jose's WebCrypto build) over Node builds.
   conditions: ["worker", "browser"],
-  alias: {
-    "@db": path.join(root, "db"),
-    "@contracts": path.join(root, "contracts"),
-    "@": path.join(root, "src"),
-    db: path.join(root, "db"),
-  },
   define: {
     __WORKER_BUILD__: "true",
     "process.env.NODE_ENV": '"production"',
@@ -101,5 +96,5 @@ const size = fs.statSync(out).size;
 console.log(
   `worker bundle: ${out} (${(size / 1024).toFixed(0)} KiB, embedded assets: ${
     Object.keys(manifest).length
-  })`,
+  })`
 );

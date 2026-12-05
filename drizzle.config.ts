@@ -7,10 +7,13 @@ const connectionString = process.env.DATABASE_URL;
 const usePglite = !connectionString || process.env.DB_DRIVER === "pglite";
 
 export default defineConfig({
-  schema: "./db/schema.ts",
-  out: "./db/migrations",
+  schema: "./packages/db/schema.ts",
+  out: "./packages/db/migrations",
   dialect: "postgresql",
   ...(usePglite
-    ? { driver: "pglite", dbCredentials: { url: process.env.PGLITE_PATH || "./.pglite-data" } }
+    ? {
+        driver: "pglite",
+        dbCredentials: { url: process.env.PGLITE_PATH || "./.pglite-data" },
+      }
     : { dbCredentials: { url: connectionString } }),
 });

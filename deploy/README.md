@@ -25,12 +25,12 @@ docker compose up -d --build
 `.github/workflows/deploy.yml`：推送 `main` 即构建并部署。仓库
 **Settings → Secrets and variables → Actions** 需配置：
 
-| Secret | 值 |
-| --- | --- |
-| `CLOUDFLARE_API_TOKEN` | 专用 CI 令牌（Account 级 Workers Scripts: Edit） |
-| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare 账户 ID |
-| `APP_SECRET` | JWT 签名密钥 |
-| `DATABASE_URL` | PostgreSQL 连接串（postgres://user:pass@host/db） |
+| Secret                  | 值                                                |
+| ----------------------- | ------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`  | 专用 CI 令牌（Account 级 Workers Scripts: Edit）  |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare 账户 ID                                |
+| `APP_SECRET`            | JWT 签名密钥                                      |
+| `DATABASE_URL`          | PostgreSQL 连接串（postgres://user:pass@host/db） |
 
 ## 手动部署（wrangler）
 

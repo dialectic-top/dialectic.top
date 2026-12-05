@@ -1,0 +1,28 @@
+{
+  "name": "@dialectic/server",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./router": "./router.ts"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1184.0",
+    "@aws-sdk/s3-request-presigner": "^3.1184.0",
+    "@dialectic/ai": "workspace:*",
+    "@dialectic/contracts": "workspace:*",
+    "@dialectic/db": "workspace:*",
+    "@electric-sql/pglite": "^0.6.1",
+    "@hono/node-server": "^2.1.11",
+    "@neondatabase/serverless": "^1.2.2",
+    "@trpc/server": "^11.36.1",
+    "cookie": "^2.0.2",
+    "dotenv": "^18.0.10",
+    "drizzle-orm": "^0.45.4",
+    "hono": "^4.13.23",
+    "jose": "6.2.19",
+    "nanoid": "^6.0.2",
+    "postgres": "^4.2.0",
+    "superjson": "^2.2.7",
+    "zod": "^4.6.7"
+  }
+}

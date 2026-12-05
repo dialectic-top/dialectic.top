@@ -7,6 +7,57 @@ settings:
 importers:
 
   .:
+    devDependencies:
+      '@eslint/js':
+        specifier: ^10.0.1
+        version: 10.0.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.1.0))
+      '@types/better-sqlite3':
+        specifier: ^9.6.0
+        version: 9.6.0
+      '@types/node':
+        specifier: ^26.6.11
+        version: 26.6.11
+      drizzle-kit:
+        specifier: ^0.31.11
+        version: 0.31.11
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
+      eslint:
+        specifier: ^10.16.0
+        version: 10.16.0(jiti@2.7.0)(supports-color@7.1.0)
+      eslint-plugin-react-hooks:
+        specifier: ^7.1.1
+        version: 7.1.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.1.0))(supports-color@7.1.0)
+      eslint-plugin-react-refresh:
+        specifier: ^0.5.8
+        version: 0.5.8(eslint@10.16.0(jiti@2.7.0)(supports-color@7.1.0))
+      globals:
+        specifier: ^17.15.0
+        version: 17.15.0
+      husky:
+        specifier: ^9.1.7
+        version: 9.1.7
+      lint-staged:
+        specifier: ^17.6.3
+        version: 17.6.3
+      prettier:
+        specifier: ^3.10.2
+        version: 3.10.2
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      typescript-eslint:
+        specifier: ^8.74.0
+        version: 8.74.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.1.0))(supports-color@7.1.0)(typescript@6.0.3)
+      vite:
+        specifier: ^8.4.1
+        version: 8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
+  apps/server:
     dependencies:
       '@aws-sdk/client-s3':
         specifier: ^3.1184.0
@@ -14,15 +65,66 @@ importers:
       '@aws-sdk/s3-request-presigner':
         specifier: ^3.1184.0
         version: 3.1184.0
+      '@dialectic/ai':
+        specifier: workspace:*
+        version: link:../../packages/ai
+      '@dialectic/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@dialectic/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@electric-sql/pglite':
+        specifier: ^0.6.1
+        version: 0.6.1
       '@hono/node-server':
         specifier: ^2.1.11
         version: 2.1.11(hono@4.13.23)
-      '@hookform/resolvers':
-        specifier: ^7.0.10
-        version: 7.0.10(@standard-schema/spec@1.1.0)(react-hook-form@7.92.0(@types/react@19.3.3)(react@19.3.1))(zod@4.6.7)
       '@neondatabase/serverless':
         specifier: ^1.2.2
         version: 1.2.2
+      '@trpc/server':
+        specifier: ^11.36.1
+        version: 11.36.1(typescript@6.0.3)
+      cookie:
+        specifier: ^2.0.2
+        version: 2.0.2
+      dotenv:
+        specifier: ^18.0.10
+        version: 18.0.10
+      drizzle-orm:
+        specifier: ^0.45.4
+        version: 0.45.4(@electric-sql/pglite@0.6.1)(@neondatabase/serverless@1.2.2)(@types/better-sqlite3@9.6.0)(better-sqlite3@13.2.0)(mysql2@3.26.1(@types/node@26.6.11))(postgres@4.2.0)
+      hono:
+        specifier: ^4.13.23
+        version: 4.13.23
+      jose:
+        specifier: 6.2.19
+        version: 6.2.19
+      nanoid:
+        specifier: ^6.0.2
+        version: 6.0.2
+      postgres:
+        specifier: ^4.2.0
+        version: 4.2.0
+      superjson:
+        specifier: ^2.2.7
+        version: 2.2.7
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
+  apps/web:
+    dependencies:
+      '@dialectic/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@dialectic/server':
+        specifier: workspace:*
+        version: link:../server
+      '@hookform/resolvers':
+        specifier: ^7.0.10
+        version: 7.0.10(@standard-schema/spec@1.1.0)(react-hook-form@7.92.0(@types/react@19.3.3)(react@19.3.1))(zod@4.6.7)
       '@radix-ui/react-accordion':
         specifier: ^1.3.1
         version: 1.3.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -106,13 +208,10 @@ importers:
         version: 5.108.4(@types/react@19.3.3)(react@19.3.1)
       '@trpc/client':
         specifier: ^11.36.1
-        version: 11.36.1(@trpc/server@11.36.1(typescript@6.0.3))(typescript@6.0.3)
+        version: 11.36.1(typescript@6.0.3)
       '@trpc/react-query':
         specifier: ^11.28.5
-        version: 11.28.5(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(@trpc/client@11.36.1(@trpc/server@11.36.1(typescript@6.0.3))(typescript@6.0.3))(@trpc/server@11.36.1(typescript@6.0.3))(react@19.3.1)(typescript@6.0.3)
-      '@trpc/server':
-        specifier: ^11.36.1
-        version: 11.36.1(typescript@6.0.3)
+        version: 11.28.5(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(@trpc/client@11.36.1(typescript@6.0.3))(react@19.3.1)(typescript@6.0.3)
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -122,42 +221,21 @@ importers:
       cmdk:
         specifier: ^1.1.1
         version: 1.1.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      cookie:
-        specifier: ^2.0.2
-        version: 2.0.2
       date-fns:
         specifier: ^4.4.0
         version: 4.4.0
-      dotenv:
-        specifier: ^18.0.10
-        version: 18.0.10
-      drizzle-orm:
-        specifier: ^0.45.4
-        version: 0.45.4(@electric-sql/pglite@0.6.1)(@neondatabase/serverless@1.2.2)(@types/better-sqlite3@9.6.0)(better-sqlite3@13.2.0)(mysql2@3.26.1(@types/node@26.6.11))(postgres@4.2.0)
       embla-carousel-react:
         specifier: ^8.6.0
         version: 8.6.0(react@19.3.1)
-      hono:
-        specifier: ^4.13.23
-        version: 4.13.23
       input-otp:
         specifier: ^1.5.0
         version: 1.5.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      jose:
-        specifier: 6.2.19
-        version: 6.2.19
       lucide-react:
         specifier: ^1.87.0
         version: 1.87.0(@types/react@19.3.3)(react@19.3.1)
-      nanoid:
-        specifier: ^6.0.2
-        version: 6.0.2
       next-themes:
         specifier: ^0.4.6
         version: 0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      postgres:
-        specifier: ^4.2.0
-        version: 4.2.0
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -195,24 +273,12 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
-      '@electric-sql/pglite':
-        specifier: ^0.6.1
-        version: 0.6.1
-      '@eslint/js':
-        specifier: ^10.0.1
-        version: 10.0.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.1.0))
       '@hono/vite-dev-server':
         specifier: ^0.26.1
         version: 0.26.1(hono@4.13.23)
       '@tailwindcss/postcss':
         specifier: ^4.3.5
         version: 4.3.5
-      '@types/better-sqlite3':
-        specifier: ^9.6.0
-        version: 9.6.0
-      '@types/node':
-        specifier: ^26.6.11
-        version: 26.6.11
       '@types/react':
         specifier: ^19.3.3
         version: 19.3.3
@@ -225,39 +291,12 @@ importers:
       autoprefixer:
         specifier: ^10.7.1
         version: 10.7.1(postcss@8.5.34)
-      drizzle-kit:
-        specifier: ^0.31.11
-        version: 0.31.11
-      esbuild:
-        specifier: ^0.28.2
-        version: 0.28.2
-      eslint:
-        specifier: ^10.16.0
-        version: 10.16.0(jiti@2.7.0)(supports-color@7.1.0)
-      eslint-plugin-react-hooks:
-        specifier: ^7.1.1
-        version: 7.1.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.1.0))(supports-color@7.1.0)
-      eslint-plugin-react-refresh:
-        specifier: ^0.5.8
-        version: 0.5.8(eslint@10.16.0(jiti@2.7.0)(supports-color@7.1.0))
-      globals:
-        specifier: ^17.15.0
-        version: 17.15.0
-      husky:
-        specifier: ^9.1.7
-        version: 9.1.7
       kimi-plugin-inspect-react:
         specifier: ^1.0.3
         version: 1.0.3(supports-color@7.1.0)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-      lint-staged:
-        specifier: ^17.6.3
-        version: 17.6.3
       postcss:
         specifier: ^8.5.34
         version: 8.5.34
-      prettier:
-        specifier: ^3.10.2
-        version: 3.10.2
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
@@ -267,18 +306,20 @@ importers:
       tw-animate-css:
         specifier: ^1.4.0
         version: 1.4.0
-      typescript:
-        specifier: ~6.0.3
-        version: 6.0.3
-      typescript-eslint:
-        specifier: ^8.74.0
-        version: 8.74.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.1.0))(supports-color@7.1.0)(typescript@6.0.3)
-      vite:
-        specifier: ^8.4.1
-        version: 8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
+  packages/ai: {}
+
+  packages/contracts:
+    dependencies:
+      '@dialectic/db':
+        specifier: workspace:*
+        version: link:../db
+
+  packages/db:
+    dependencies:
+      drizzle-orm:
+        specifier: ^0.45.4
+        version: 0.45.4(@electric-sql/pglite@0.6.1)(@neondatabase/serverless@1.2.2)(@types/better-sqlite3@9.6.0)(better-sqlite3@13.2.0)(mysql2@3.26.1(@types/node@26.6.11))(postgres@4.2.0)
 
 packages:
 
@@ -6080,16 +6121,14 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.3
 
-  '@trpc/client@11.36.1(@trpc/server@11.36.1(typescript@6.0.3))(typescript@6.0.3)':
+  '@trpc/client@11.36.1(typescript@6.0.3)':
     dependencies:
-      '@trpc/server': 11.36.1(typescript@6.0.3)
       typescript: 6.0.3
 
-  '@trpc/react-query@11.28.5(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(@trpc/client@11.36.1(@trpc/server@11.36.1(typescript@6.0.3))(typescript@6.0.3))(@trpc/server@11.36.1(typescript@6.0.3))(react@19.3.1)(typescript@6.0.3)':
+  '@trpc/react-query@11.28.5(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(@trpc/client@11.36.1(typescript@6.0.3))(react@19.3.1)(typescript@6.0.3)':
     dependencies:
       '@tanstack/react-query': 5.108.4(@types/react@19.3.3)(react@19.3.1)
-      '@trpc/client': 11.36.1(@trpc/server@11.36.1(typescript@6.0.3))(typescript@6.0.3)
-      '@trpc/server': 11.36.1(typescript@6.0.3)
+      '@trpc/client': 11.36.1(typescript@6.0.3)
       react: 19.3.1
       typescript: 6.0.3
 

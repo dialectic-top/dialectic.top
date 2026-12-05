@@ -1,0 +1,25 @@
+version = 1
+revision = 3
+requires-python = ">=3.12"
+
+[manifest]
+members = [
+    "dialectic-tools",
+    "dialectic-top-python",
+]
+
+[[package]]
+name = "dialectic-tools"
+version = "0.1.0"
+source = { editable = "python/dialectic-tools" }
+
+[[package]]
+name = "dialectic-top-python"
+version = "0.0.0"
+source = { virtual = "." }
+dependencies = [
+    { name = "dialectic-tools" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "dialectic-tools", editable = "python/dialectic-tools" }]

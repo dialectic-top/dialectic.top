@@ -19,7 +19,7 @@ pnpm check        # tsc 类型检查
 pnpm lint         # eslint
 pnpm build        # 产物：dist/（含 PGlite WASM 资源拷贝）
 pnpm build:worker # 产物：dist-worker/worker.js
-pnpm db:generate  # 由 db/schema.ts 生成迁移
+pnpm db:generate  # 由 packages/db/schema.ts 生成迁移
 pnpm db:push      # 应用 schema 到 DATABASE_URL（或本地 PGlite）
 ```
 

@@ -1,0 +1,9 @@
+{
+  "name": "@dialectic/ai",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./types": "./types.ts",
+    "./factory": "./factory.ts"
+  }
+}
