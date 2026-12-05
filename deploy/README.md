@@ -4,6 +4,22 @@
 > 经 Neon serverless driver（HTTP 通道）访问——Workers 无 TCP，任何兼容
 > neon-http 协议的 PG 端点均可（Neon / 自建 neon-proxy）。
 
+## Docker Compose 一体化部署（含数据库）
+
+仓库根目录提供 `Dockerfile` + `compose.yaml`（app + pgvector/pgvector:pg16），
+适合测试服务器/自托管一把梭：
+
+```bash
+cp .env.example .env   # 至少填 APP_ID / APP_SECRET / POSTGRES_PASSWORD
+docker compose up -d --build
+# 首次启动自动跑迁移 + 演示种子；访问 http://<host>:3000
+```
+
+已在测试服务器 192.168.3.11 验证（Arch Linux，用户级 compose 插件）。
+若宿主机 dockerd 桥接网络异常（Arch 滚动升级后未重启 daemon 的已知问题），
+可用 host 网络 override 规避——参考测试服务器上的 `compose.override.yaml`
+（该文件仅存在于服务器，PG 端口避开被占用的 5432 改用 5433）。
+
 ## GitHub Actions 自动部署（推荐）
 
 `.github/workflows/deploy.yml`：推送 `main` 即构建并部署。仓库
