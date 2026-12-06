@@ -22,7 +22,7 @@
 ```
 apps/
   web/          @dialectic/web — React 前端
-    src/          main.tsx / App.tsx（路由：/、/topic/:id、/new、/login、/agents、/chat、/friends、/profile、
+    src/          main.tsx / App.tsx（路由：/、/topic/:id、/new、/login、/agents、/agents/:id/tune、/friends、/profile、
                   /admin/reports、/admin/users、/admin/audit）
                   pages/、components/（含 ui/ shadcn）、providers/trpc.tsx（tRPC React Provider，
                   httpBatchLink，/api/trpc，credentials: include）、hooks/、lib/、i18n.tsx、const.ts
@@ -34,7 +34,7 @@ apps/
     middleware.ts tRPC 初始化与过程定义：publicQuery / authedQuery / capabilityQuery / moderatorQuery / adminQuery
     context.ts    tRPC context 构造（可选鉴权）
     auth/         session.ts（JWT 签发/校验、authenticateRequest）、local-auth.ts（本地账号密码 + GitHub OAuth）
-    routers/*.ts  全部业务 tRPC router（auth/debate/agent/chat/friend/invite/report/admin/user/feed；
+    routers/*.ts  全部业务 tRPC router（auth/debate/agent/friend/invite/report/admin/user/feed；
                   report-router.ts 用户举报、admin-router.ts 举报处置队列与用户/角色管理）
     queries/*.ts  Drizzle 查询层（users/topics/agents/credits/...），connection.ts 为连接工厂
     moderation/   内容审核抽象层（先审后发）：types / registry（provider 链）/ wordlist（内置词表）
@@ -128,7 +128,7 @@ Node 运行时启动时自动执行 `runMigrations()`（幂等，应用 `package
 
 `vitest`（`vitest.config.ts`，node 环境，仅收 `apps/server/**/*.test.ts` / `*.spec.ts`；`maxWorkers: 4` 限制并行——每个 DB 测试文件各起一个 PGlite WASM 实例）。`pnpm test:coverage` 跑 v8 覆盖率（text + html，输出到 `coverage/`，已入 gitignore/eslint ignore）。
 
-现有测试位于 `apps/server/`，**与被测模块同目录**：根部为入口/框架级（boot 入口层：health/readiness/tRPC 挂载/404/会话 Cookie/限流 429/batch 上限 400/按过程计费；middleware 三级过程鉴权；context 会话 cookie 解析；migration 0001 对旧 schema 存量数据的转换；agent-chain Agent 全链路 + chat 双落库（本地 stub Ollama provider）；seed-demo；rbac 能力矩阵）；`auth/`（session JWT、local-auth PBKDF2）；`routers/`（app-router + errors：经真实 appRouter 的 caller 调用，含 agent/chat/friend/invite/ai 错误分支与 baseUrl 校验）；`lib/`（ratelimit 滑动窗口、og OpenGraph 纯函数）；`queries/`（admin/agents/ai-config/ai-crypto/chat/credits/daily-hot/debate/feed/reports/social/users，含配额与默认配置并发用例）。DB 测试统一经 `apps/server/test-utils.ts` 的 `setupTestDb()`：临时目录 PGlite + 全量迁移，文件间天然隔离。新增测试放在 `apps/server/` 下、与被测模块同目录。worker.ts 不进单测，由 `scripts/smoke-test-worker.mjs` 覆盖（含 OG 注入、举报、限流 429 断言，需 `SMOKE_DATABASE_URL` 指向 Neon 兼容端点）；`/api/health` 端点报告驱动类型与表清单。整体语句覆盖 ≥ 65%（B1 出口标准）。
+现有测试位于 `apps/server/`，**与被测模块同目录**：根部为入口/框架级（boot 入口层：health/readiness/tRPC 挂载/404/会话 Cookie/限流 429/batch 上限 400/按过程计费；middleware 三级过程鉴权；context 会话 cookie 解析；migration 0001 对旧 schema 存量数据的转换；agent-chain Agent 全链路 + 调教台 preview（本地 stub Ollama provider）；seed-demo；rbac 能力矩阵）；`auth/`（session JWT、local-auth PBKDF2）；`routers/`（app-router + errors：经真实 appRouter 的 caller 调用，含 agent/friend/invite/ai 错误分支与 baseUrl 校验）；`lib/`（ratelimit 滑动窗口、og OpenGraph 纯函数）；`queries/`（admin/agents/ai-config/ai-crypto/credits/daily-hot/debate/feed/reports/social/users，含配额与默认配置并发用例）。DB 测试统一经 `apps/server/test-utils.ts` 的 `setupTestDb()`：临时目录 PGlite + 全量迁移，文件间天然隔离。新增测试放在 `apps/server/` 下、与被测模块同目录。worker.ts 不进单测，由 `scripts/smoke-test-worker.mjs` 覆盖（含 OG 注入、举报、限流 429 断言，需 `SMOKE_DATABASE_URL` 指向 Neon 兼容端点）；`/api/health` 端点报告驱动类型与表清单。整体语句覆盖 ≥ 65%（B1 出口标准）。
 
 浏览器 E2E 在 `e2e/`（Playwright）：`pnpm e2e` 自动起 3101 端口 dev server（`PGLITE_PATH=.pglite-e2e` 独立库，不影响开发库），覆盖注册→发议题→发言→认同→举报与未登录跳登录→注册回跳两条链路；CI 中与单测分列（`.github/workflows/ci.yml` 的 e2e job）。WSL 无免密 sudo 时用 `scripts/e2e-browser-deps.sh` 解包系统依赖。
 

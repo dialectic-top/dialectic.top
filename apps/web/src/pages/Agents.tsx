@@ -291,12 +291,20 @@ export default function Agents() {
                 <h3 className="font-serif text-lg font-semibold">
                   {agent.name}
                 </h3>
-                <button
-                  onClick={() => deleteMutation.mutate({ id: agent.id })}
-                  className="text-[12px] text-ink-3 hover:text-seal"
-                >
-                  {t("common.delete")}
-                </button>
+                <span className="flex items-center gap-3">
+                  <Link
+                    to={`/agents/${agent.id}/tune`}
+                    className="text-[12px] text-ink-3 hover:text-seal"
+                  >
+                    {t("agents.tune")}
+                  </Link>
+                  <button
+                    onClick={() => deleteMutation.mutate({ id: agent.id })}
+                    className="text-[12px] text-ink-3 hover:text-seal"
+                  >
+                    {t("common.delete")}
+                  </button>
+                </span>
               </div>
               {agent.persona && (
                 <p className="mt-2 text-[13px] text-ink-2">{agent.persona}</p>

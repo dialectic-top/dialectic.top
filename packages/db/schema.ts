@@ -39,11 +39,7 @@ export const friendshipStatusEnum = pgEnum("friendship_status", [
   "blocked",
 ]);
 export const sideEnum = pgEnum("side", ["thesis", "antithesis", "synthesis"]);
-export const chatRoleEnum = pgEnum("chat_role", [
-  "system",
-  "user",
-  "assistant",
-]);
+
 export const moderationTargetEnum = pgEnum("moderation_target", [
   "topic",
   "argument",
@@ -289,44 +285,6 @@ export type Endorsement = typeof endorsements.$inferSelect;
 
 // ---------------------------------------------------------------------------
 // Chat Sessions — AI 对话会话
-// ---------------------------------------------------------------------------
-
-export const chatSessions = pgTable("chat_sessions", {
-  id: bigserial("id", { mode: "number" }).primaryKey(),
-  userId: bigint("userId", { mode: "number" })
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  title: varchar("title", { length: 255 }),
-  agentId: bigint("agentId", { mode: "number" }).references(() => agents.id, {
-    onDelete: "set null",
-  }),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt")
-    .defaultNow()
-    .notNull()
-    .$onUpdate(() => new Date()),
-});
-
-export type ChatSession = typeof chatSessions.$inferSelect;
-export type InsertChatSession = typeof chatSessions.$inferInsert;
-
-// ---------------------------------------------------------------------------
-// Chat Messages — 对话消息
-// ---------------------------------------------------------------------------
-
-export const chatMessages = pgTable("chat_messages", {
-  id: bigserial("id", { mode: "number" }).primaryKey(),
-  sessionId: bigint("sessionId", { mode: "number" })
-    .notNull()
-    .references(() => chatSessions.id, { onDelete: "cascade" }),
-  role: chatRoleEnum("role").notNull(),
-  content: text("content").notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-});
-
-export type ChatMessage = typeof chatMessages.$inferSelect;
-export type InsertChatMessage = typeof chatMessages.$inferInsert;
-
 // ---------------------------------------------------------------------------
 // Moderation Logs — 内容审核留痕（targetId 多态、可空，不加外键）
 // ---------------------------------------------------------------------------

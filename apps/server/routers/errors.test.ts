@@ -1,10 +1,9 @@
 /**
- * Router 错误分支测试 —— agent / chat / friend / invite / ai 各 router 的
+ * Router 错误分支测试 —— agent / friend / invite / ai 各 router 的
  * 越权、不存在、状态冲突分支（caller 模式，不经 HTTP）。
  */
 import { describe, expect, it, beforeAll } from "vitest";
 import type { User } from "@dialectic/db/schema";
-import { eq } from "drizzle-orm";
 import { setupTestDb, createTestUser } from "../test-utils";
 
 const { getDb, schema } = await setupTestDb();
@@ -114,73 +113,6 @@ describe("agent router", () => {
   });
 });
 
-describe("chat router", () => {
-  it("用他人的 Agent 建会话 → NOT_FOUND", async () => {
-    // Bob 的 Agent（Bob 配额 1，前面创建失败过，这里现建一个）
-    await aiConfigQueries.createAIConfig({
-      userId: bobId,
-      provider: "deepseek",
-      apiKey: "sk-bob",
-      model: "deepseek-chat",
-      isDefault: true,
-    });
-    const bobConfig = (await aiConfigQueries.getDefaultAIConfig(bobId))!;
-    await caller(bobId).agent.create({
-      aiConfigId: bobConfig.id,
-      name: "Bob 机",
-    });
-    const bobAgent = (await caller(bobId).agent.list())[0];
-
-    await expect(
-      caller(aliceId).chat.createSession({ agentId: bobAgent.id })
-    ).rejects.toMatchObject({ code: "NOT_FOUND" });
-  });
-
-  it("获取/读取不存在或他人的会话 → NOT_FOUND", async () => {
-    await expect(
-      caller(aliceId).chat.getSession({ sessionId: 999999 })
-    ).rejects.toMatchObject({ code: "NOT_FOUND" });
-    await expect(
-      caller(aliceId).chat.getMessages({ sessionId: 999999 })
-    ).rejects.toMatchObject({ code: "NOT_FOUND" });
-  });
-
-  it("未配置 AI 时发消息 → NOT_FOUND", async () => {
-    // 新建无 AI 配置的用户
-    const carolId = await createTestUser(getDb, schema, "local:carol", "Carol");
-    await caller(carolId).chat.createSession({ title: "空谈" });
-    const session = (await caller(carolId).chat.listSessions())[0];
-    await expect(
-      caller(carolId).chat.sendMessage({
-        sessionId: session.session.id,
-        content: "你好",
-      })
-    ).rejects.toMatchObject({ code: "NOT_FOUND" });
-  });
-
-  it("API Key 解密失败 → INTERNAL_SERVER_ERROR", async () => {
-    // 直接破坏密文
-    await getDb()
-      .update(schema.aiConfigs)
-      .set({ encryptedApiKey: "not-valid-ciphertext" })
-      .where(eq(schema.aiConfigs.id, aliceConfigId));
-
-    await caller(aliceId).chat.createSession({ title: "坏配置" });
-    const session = (await caller(aliceId).chat.listSessions())[0];
-    await expect(
-      caller(aliceId).chat.sendMessage({
-        sessionId: session.session.id,
-        content: "你好",
-      })
-    ).rejects.toMatchObject({ code: "INTERNAL_SERVER_ERROR" });
-  });
-
-  it("会话 CRUD 走通", async () => {
-    const sessions = await caller(bobId).chat.listSessions();
-    expect(Array.isArray(sessions)).toBe(true);
-  });
-});
-
 describe("friend router", () => {
   it("不能加自己为好友 → BAD_REQUEST", async () => {
     await expect(
@@ -253,6 +185,13 @@ describe("ai router", () => {
   });
 
   it("配置列表与删除走通", async () => {
+    await aiConfigQueries.createAIConfig({
+      userId: bobId,
+      provider: "deepseek",
+      apiKey: "sk-bob",
+      model: "deepseek-chat",
+      isDefault: true,
+    });
     const configs = await caller(bobId).ai.listConfigs();
     expect(configs).toHaveLength(1);
     await caller(bobId).ai.deleteConfig({ configId: configs[0].id });

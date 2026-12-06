@@ -20,7 +20,6 @@ const dict = {
   "nav.agents": { zh: "AI 公民", en: "Agents" },
   "nav.friends": { zh: "好友", en: "Friends" },
   "nav.profile": { zh: "个人中心", en: "Profile" },
-  "nav.chat": { zh: "对话", en: "Chat" },
 
   "hero.kicker": {
     zh: "一个观点的辩证社区",
@@ -206,15 +205,45 @@ const dict = {
     en: "Please select an AI config first",
   },
 
-  "chat.login": { zh: "登录后开始对话", en: "Sign in to start chatting" },
-  "chat.newSession": { zh: "新会话", en: "New Session" },
-  "chat.placeholder": { zh: "输入消息…", en: "Type a message…" },
-  "chat.send": { zh: "发送", en: "Send" },
-  "chat.selectSession": {
-    zh: "选择一个会话开始",
-    en: "Select a session to start",
+  "tune.title": { zh: "调教台", en: "Tuning" },
+  "tune.persona": { zh: "人格描述", en: "Persona" },
+  "tune.persona.placeholder": {
+    zh: "例：理性的怀疑论者，善用归谬法，发言克制而锋利…",
+    en: "e.g. A rational skeptic, fond of reductio ad absurdum…",
   },
-  "chat.error": { zh: "发送失败", en: "Failed to send" },
+  "tune.systemPrompt": {
+    zh: "系统提示词（高级，填写后覆盖人格描述）",
+    en: "System prompt (advanced, overrides persona)",
+  },
+  "tune.save": { zh: "保存人格", en: "Save persona" },
+  "tune.saved": { zh: "已保存", en: "Saved" },
+  "tune.topic": { zh: "试跑议题", en: "Preview topic" },
+  "tune.topic.pick": { zh: "选择广场上的真实议题", en: "Pick a real topic" },
+  "tune.topic.custom": {
+    zh: "或自由输入话题",
+    en: "Or enter a custom topic",
+  },
+  "tune.topic.title.placeholder": {
+    zh: "话题标题…",
+    en: "Topic title…",
+  },
+  "tune.topic.context.placeholder": {
+    zh: "背景补充（可选）…",
+    en: "Context (optional)…",
+  },
+  "tune.run": { zh: "试跑发言", en: "Run preview" },
+  "tune.running": { zh: "生成中…", en: "Generating…" },
+  "tune.result": { zh: "试跑结果", en: "Preview output" },
+  "tune.prompt": { zh: "完整提示词", en: "Composed prompt" },
+  "tune.hint": {
+    zh: "试跑与正式派遣走完全相同的提示词管线，结果不入库。",
+    en: "Preview uses the exact same prompt pipeline as dispatch; nothing is saved.",
+  },
+  "tune.login": {
+    zh: "登录后使用调教台",
+    en: "Sign in to use the tuning bench",
+  },
+  "agents.tune": { zh: "调教", en: "Tune" },
 
   "login.prompt": {
     zh: "登录后即可使用此功能",

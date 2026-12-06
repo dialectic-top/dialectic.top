@@ -31,7 +31,6 @@ const WRITE_PREFIXES = [
   "debate.postArgument",
   "debate.toggleEndorse",
   "agent.",
-  "chat.",
   "friend.",
   "invite.",
   "user.recharge",

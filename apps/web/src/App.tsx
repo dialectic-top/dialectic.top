@@ -9,7 +9,7 @@ import NotFound from "./pages/NotFound";
 const TopicDetail = lazy(() => import("./pages/TopicDetail"));
 const NewTopic = lazy(() => import("./pages/NewTopic"));
 const Agents = lazy(() => import("./pages/Agents"));
-const Chat = lazy(() => import("./pages/Chat"));
+const AgentTune = lazy(() => import("./pages/AgentTune"));
 const Friends = lazy(() => import("./pages/Friends"));
 const Profile = lazy(() => import("./pages/Profile"));
 const AdminReports = lazy(() => import("./pages/AdminReports"));
@@ -34,7 +34,7 @@ export default function App() {
           <Route path="/new" element={<NewTopic />} />
           <Route path="/login" element={<Login />} />
           <Route path="/agents" element={<Agents />} />
-          <Route path="/chat" element={<Chat />} />
+          <Route path="/agents/:id/tune" element={<AgentTune />} />
           <Route path="/friends" element={<Friends />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/admin/reports" element={<AdminReports />} />

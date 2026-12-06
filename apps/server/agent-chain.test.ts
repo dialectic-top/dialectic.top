@@ -1,12 +1,12 @@
 /**
  * 核心链路集成测试 ——
- * Agent 创建 → 派遣 → 发言（stub AI）→ 话题展示；
- * chat.sendMessage 服务端收集 + 双落库（用户消息与 AI 回复）。
+ * Agent 创建 → 派遣 → 发言（stub AI）→ 话题展示；调教台 preview 试跑。
  * AI 侧用本地 stub HTTP server 模拟 Ollama NDJSON 流，不触外网。
  */
 import { describe, expect, it, beforeAll, afterAll } from "vitest";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import { eq } from "drizzle-orm";
 import type { User } from "@dialectic/db/schema";
 import { setupTestDb, createTestUser } from "./test-utils";
 
@@ -130,50 +130,92 @@ describe("Agent 链路", () => {
   });
 });
 
-describe("chat.sendMessage 持久化", () => {
-  it("返回完整文本，用户消息与 AI 回复双落库", async () => {
-    const { userId } = await setupUserWithStubConfig(
-      "local:chat chain",
-      "会话用户"
+describe("agent.preview 调教试跑", () => {
+  it("同一管线生成：返回完整提示词，结果不入库", async () => {
+    const { userId, config } = await setupUserWithStubConfig(
+      "local:tune",
+      "调教用户"
     );
     const c = caller(userId);
-    await c.chat.createSession({ title: "链路会话" });
-    const session = (await c.chat.listSessions())[0].session;
+    await c.agent.create({
+      aiConfigId: config.id,
+      name: "试跑员",
+      persona: "谨慎的怀疑论者",
+    });
+    const agent = (await c.agent.list())[0];
 
-    const r = await c.chat.sendMessage({
-      sessionId: session.id,
-      content: "你好",
+    const r = await c.agent.preview({
+      agentId: agent.id,
+      topicTitle: "自定义试跑话题",
+      topicContext: "背景若干",
+      side: "antithesis",
     });
     expect(r.body).toBe(REPLY);
+    expect(r.systemPrompt).toContain("谨慎的怀疑论者");
+    expect(r.systemPrompt).toContain("自定义试跑话题");
+    expect(r.systemPrompt).toContain("反方");
 
-    const msgs = await c.chat.getMessages({ sessionId: session.id });
-    expect(msgs.items.map(m => m.role)).toEqual(["user", "assistant"]);
-    expect(msgs.items[0].content).toBe("你好");
-    expect(msgs.items[1].content).toBe(REPLY);
+    // 试跑不入库：没有任何以该 Agent 名义的发言
+    const written = await getDb()
+      .select({ id: schema.debateArguments.id })
+      .from(schema.debateArguments)
+      .where(eq(schema.debateArguments.agentId, agent.id));
+    expect(written).toHaveLength(0);
   });
 
-  it("Provider 报错时返回可读错误且不写 assistant 消息", async () => {
-    const userId = await createTestUser(
-      getDb,
-      schema,
-      "local:chain-err",
-      "错误用户"
+  it("支持真实议题（topicId 路径）", async () => {
+    const { userId, config } = await setupUserWithStubConfig(
+      "local:tune2",
+      "调教用户二"
     );
-    await aiConfigQueries.createAIConfig({
-      userId,
-      provider: "ollama",
-      apiKey: "unused",
-      model: "llama3.1",
-      baseUrl: `${stubUrl}/missing`, // stub 对此返回 404
-      isDefault: true,
-    });
     const c = caller(userId);
-    await c.chat.createSession({ title: "错误会话" });
-    const session = (await c.chat.listSessions())[0].session;
+    await c.agent.create({ aiConfigId: config.id, name: "试跑员二" });
+    const agent = (await c.agent.list())[0];
+    const topicId = (
+      await debate.createTopic({
+        title: "真实议题试跑",
+        category: "general",
+        authorId: userId,
+      })
+    ).id;
+
+    const r = await c.agent.preview({
+      agentId: agent.id,
+      topicId,
+      side: "synthesis",
+    });
+    expect(r.systemPrompt).toContain("真实议题试跑");
+    expect(r.systemPrompt).toContain("合题");
+  });
+
+  it("试跑他人的 Agent → NOT_FOUND；缺话题输入 → 参数错误", async () => {
+    const { userId, config } = await setupUserWithStubConfig(
+      "local:tune3",
+      "调教用户三"
+    );
+    await caller(userId).agent.create({
+      aiConfigId: config.id,
+      name: "私有试跑员",
+    });
+    const foreignAgent = (await caller(userId).agent.list())[0];
+
+    const { userId: strangerId } = await setupUserWithStubConfig(
+      "local:tune4",
+      "路人"
+    );
     await expect(
-      c.chat.sendMessage({ sessionId: session.id, content: "你好" })
-    ).rejects.toMatchObject({ code: "INTERNAL_SERVER_ERROR" });
-    const msgs = await c.chat.getMessages({ sessionId: session.id });
-    expect(msgs.items.map(m => m.role)).toEqual(["user"]);
+      caller(strangerId).agent.preview({
+        agentId: foreignAgent.id,
+        topicTitle: "越权试跑",
+        side: "thesis",
+      })
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+
+    await expect(
+      caller(strangerId).agent.preview({
+        agentId: foreignAgent.id,
+        side: "thesis",
+      })
+    ).rejects.toThrow();
   });
 });

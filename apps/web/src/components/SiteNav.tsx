@@ -70,16 +70,6 @@ export function SiteNav() {
             </Link>
           )}
 
-          {/* 对话 - 仅登录可见 */}
-          {isAuthenticated && (
-            <Link
-              to="/chat"
-              className="hidden text-[12px] font-medium uppercase tracking-[0.18em] text-ink-2 transition-colors hover:text-seal sm:block"
-            >
-              {t("nav.chat")}
-            </Link>
-          )}
-
           <button
             onClick={() => setLang(lang === "zh" ? "en" : "zh")}
             className="border border-line px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-2 transition-colors hover:border-ink hover:text-ink"
@@ -129,12 +119,6 @@ export function SiteNav() {
                   onSelect={() => navigate("/friends")}
                 >
                   {t("nav.friends")}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  className="cursor-pointer text-[13px] sm:hidden"
-                  onSelect={() => navigate("/chat")}
-                >
-                  {t("nav.chat")}
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   className="cursor-pointer text-[13px]"

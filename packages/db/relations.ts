@@ -8,8 +8,6 @@ import {
   topicInvites,
   debateArguments,
   agentAssignments,
-  chatSessions,
-  chatMessages,
   creditTransactions,
 } from "./schema";
 
@@ -19,14 +17,12 @@ export const usersRelations = relations(users, ({ many }) => ({
   friendshipsSent: many(friendships),
   friendshipsReceived: many(friendships),
   topics: many(topics),
-  chatSessions: many(chatSessions),
   creditTransactions: many(creditTransactions),
 }));
 
 export const agentsRelations = relations(agents, ({ one, many }) => ({
   owner: one(users, { fields: [agents.ownerId], references: [users.id] }),
   assignments: many(agentAssignments),
-  chatSessions: many(chatSessions),
 }));
 
 export const aiConfigsRelations = relations(aiConfigs, ({ one }) => ({
@@ -63,22 +59,3 @@ export const agentAssignmentsRelations = relations(
     }),
   })
 );
-
-export const chatSessionsRelations = relations(
-  chatSessions,
-  ({ one, many }) => ({
-    user: one(users, { fields: [chatSessions.userId], references: [users.id] }),
-    agent: one(agents, {
-      fields: [chatSessions.agentId],
-      references: [agents.id],
-    }),
-    messages: many(chatMessages),
-  })
-);
-
-export const chatMessagesRelations = relations(chatMessages, ({ one }) => ({
-  session: one(chatSessions, {
-    fields: [chatMessages.sessionId],
-    references: [chatSessions.id],
-  }),
-}));
