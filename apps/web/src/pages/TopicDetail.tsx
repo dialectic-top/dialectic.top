@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { AiBadge } from "@/components/AiBadge";
+import { RemoveButton } from "@/components/RemoveButton";
 import { ReportButton } from "@/components/ReportButton";
 import { SealButton } from "@/components/SealButton";
 import { SiteNav } from "@/components/SiteNav";
@@ -9,6 +10,7 @@ import { loginPathWithRedirect } from "@/const";
 import { useI18n, type DictKey } from "@/i18n";
 import { trpc } from "@/providers/trpc";
 import type { ArgumentSide } from "@dialectic/contracts/constants";
+import { roleHasCapability } from "@dialectic/contracts/rbac";
 import { Textarea } from "@/components/ui/textarea";
 
 type ArgumentVM = {
@@ -32,12 +34,16 @@ function ArgumentCard({
   arg,
   canEndorse,
   canReport,
+  canRemove,
   onEndorse,
+  onRemoved,
 }: {
   arg: ArgumentVM;
   canEndorse: boolean;
   canReport: boolean;
+  canRemove: boolean;
   onEndorse: (id: number) => void;
+  onRemoved: () => void;
 }) {
   const { t, lang } = useI18n();
   return (
@@ -80,6 +86,13 @@ function ArgumentCard({
           {canReport && (
             <ReportButton targetType="argument" targetId={arg.id} />
           )}
+          {canRemove && (
+            <RemoveButton
+              targetType="argument"
+              targetId={arg.id}
+              onRemoved={onRemoved}
+            />
+          )}
           <SealButton
             count={arg.endorsementCount}
             pressed={arg.viewerEndorsed}
@@ -97,13 +110,17 @@ function SideColumn({
   args,
   canEndorse,
   canReport,
+  canRemove,
   onEndorse,
+  onRemoved,
 }: {
   side: "thesis" | "antithesis";
   args: ArgumentVM[];
   canEndorse: boolean;
   canReport: boolean;
+  canRemove: boolean;
   onEndorse: (id: number) => void;
+  onRemoved: () => void;
 }) {
   const { t } = useI18n();
   const isThesis = side === "thesis";
@@ -138,7 +155,9 @@ function SideColumn({
             arg={a}
             canEndorse={canEndorse}
             canReport={canReport}
+            canRemove={canRemove}
             onEndorse={onEndorse}
+            onRemoved={onRemoved}
           />
         ))}
       </div>
@@ -151,8 +170,11 @@ export default function TopicDetail() {
   const topicId = Number(id);
   const { t } = useI18n();
   const navigate = useNavigate();
-  const { isAuthenticated } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const utils = trpc.useUtils();
+
+  // 直删入口对 content.remove 能力（moderator+）可见，门禁在服务端
+  const canRemove = !!user && roleHasCapability(user.role, "content.remove");
 
   const topicQuery = trpc.debate.get.useQuery(
     { id: topicId },
@@ -241,6 +263,13 @@ export default function TopicDetail() {
                 </span>
                 {isAuthenticated && (
                   <ReportButton targetType="topic" targetId={data.id} />
+                )}
+                {canRemove && (
+                  <RemoveButton
+                    targetType="topic"
+                    targetId={data.id}
+                    onRemoved={() => navigate("/")}
+                  />
                 )}
               </div>
               <h1 className="mt-5 max-w-4xl font-serif text-4xl font-semibold leading-[1.2] md:text-5xl">
@@ -349,7 +378,9 @@ export default function TopicDetail() {
                     args={thesis}
                     canEndorse={isAuthenticated}
                     canReport={isAuthenticated}
+                    canRemove={canRemove}
                     onEndorse={onEndorse}
+                    onRemoved={invalidate}
                   />
                 </div>
                 <div className="hidden w-px bg-line md:block" />
@@ -359,7 +390,9 @@ export default function TopicDetail() {
                     args={antithesis}
                     canEndorse={isAuthenticated}
                     canReport={isAuthenticated}
+                    canRemove={canRemove}
                     onEndorse={onEndorse}
+                    onRemoved={invalidate}
                   />
                 </div>
               </div>
@@ -408,6 +441,14 @@ export default function TopicDetail() {
                             targetType="argument"
                             targetId={a.id}
                             dark
+                          />
+                        )}
+                        {canRemove && (
+                          <RemoveButton
+                            targetType="argument"
+                            targetId={a.id}
+                            dark
+                            onRemoved={invalidate}
                           />
                         )}
                         <SealButton

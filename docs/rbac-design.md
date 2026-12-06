@@ -94,17 +94,26 @@ export const adminQuery; /* 保留，等价 capabilityQuery("users.setRole") 的
 
 **出口标准**：vitest 全绿；moderator 完成举报处置闭环；角色变更 100% 留痕。（26 文件 181 测试通过）
 
-### P2 — 管理前端
+### P2 — 管理前端 ✅ 已交付（2026-12-06）
 
-- /admin/users 页 + SiteNav 按能力裁剪入口
-- E2E：admin 改某用户为 moderator → 该用户登录后看到举报入口
+- /admin/users 页（搜索/游标分页/角色任免/配额编辑）+ SiteNav 按能力裁剪入口；
+  AdminReports 守卫放宽到 `reports.view`（moderator 可进）
+- 服务端补齐：`admin.setUserQuota`（含审计）、listUsers 与 auth.me 的 `isOwner` 标记
+- E2E（`e2e/rbac.spec.ts`）：站长注册即 admin（webServer 注入 OWNER_UNION_ID）→
+  任免 moderator → 协管登录见举报入口、无用户管理入口
 
 **出口标准**：`pnpm e2e` 绿；角色变更在浏览器全流程走通。
 
-### P3 — 内容治理特权 + 审计可见
+### P3 — 内容治理特权 + 审计可见 ✅ 已交付（2026-12-06）
 
-- `content.remove`：moderator 直删议题/发言（物理删 vs 软删在 P3 启动时定——现状举报处置的 deleteContent 为物理删，保持一致优先）
-- /admin/audit 只读页
+- `content.remove`：`admin.removeContent`（moderator+），单条 CTE 物理删 + 审计
+  原子落痕（议题存标题快照、发言存前 120 字；议题删除靠外键 cascade 清理论证）——
+  物理删与举报处置的 deleteContent 保持一致
+- 前端：TopicDetail 议题头/正反方卡片/综合区挂两段确认式直删入口（RemoveButton）；
+  /admin/audit 只读页（游标分页，角色/配额渲染 from→to、直删渲染快照，
+  actor 联表显示名字、删除后留痕为 null）；SiteNav 增 `audit.view` 入口
+- E2E（`e2e/rbac.spec.ts` 第二条）：普通用户无移除入口 → 协管议题页直删发言 →
+  站长审计页回溯到 content.remove 留痕
 
 **出口标准**：moderator 不依赖举报即可处置违规内容；所有处置可在审计页回溯。
 

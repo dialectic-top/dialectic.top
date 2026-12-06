@@ -7,7 +7,13 @@
 import { z } from "zod";
 import { adminQuery, capabilityQuery, createRouter } from "../middleware";
 import { listReports, resolveReport } from "../queries/reports";
-import { listUsers, setUserRole, listAuditLogs } from "../queries/admin";
+import {
+  listUsers,
+  setUserRole,
+  setUserQuota,
+  removeContent,
+  listAuditLogs,
+} from "../queries/admin";
 import { UserRoles } from "@dialectic/contracts/rbac";
 
 const pageInput = z
@@ -39,6 +45,21 @@ export const adminRouter = createRouter({
       resolveReport({ ...input, adminId: ctx.user.id })
     ),
 
+  removeContent: capabilityQuery("content.remove")
+    .input(
+      z.object({
+        targetType: z.enum(["topic", "argument"]),
+        targetId: z.number().int().positive(),
+      })
+    )
+    .mutation(({ ctx, input }) =>
+      removeContent({
+        actor: { id: ctx.user.id },
+        targetType: input.targetType,
+        targetId: input.targetId,
+      })
+    ),
+
   // ── 站点管理（admin） ─────────────────────────────────────
   listUsers: capabilityQuery("users.list")
     .input(
@@ -64,6 +85,21 @@ export const adminRouter = createRouter({
         actor: { id: ctx.user.id, unionId: ctx.user.unionId },
         targetUserId: input.targetUserId,
         role: input.role,
+      })
+    ),
+
+  setUserQuota: capabilityQuery("users.setQuota")
+    .input(
+      z.object({
+        targetUserId: z.number().int().positive(),
+        quota: z.number().int().min(0).max(100),
+      })
+    )
+    .mutation(({ ctx, input }) =>
+      setUserQuota({
+        actor: { id: ctx.user.id },
+        targetUserId: input.targetUserId,
+        quota: input.quota,
       })
     ),
 

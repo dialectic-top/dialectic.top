@@ -22,7 +22,8 @@
 ```
 apps/
   web/          @dialectic/web — React 前端
-    src/          main.tsx / App.tsx（路由：/、/topic/:id、/new、/login、/agents、/chat、/friends、/profile）
+    src/          main.tsx / App.tsx（路由：/、/topic/:id、/new、/login、/agents、/chat、/friends、/profile、
+                  /admin/reports、/admin/users、/admin/audit）
                   pages/、components/（含 ui/ shadcn）、providers/trpc.tsx（tRPC React Provider，
                   httpBatchLink，/api/trpc，credentials: include）、hooks/、lib/、i18n.tsx、const.ts
     index.html / vite.config.ts / postcss.config.js / tailwind.config.js / components.json

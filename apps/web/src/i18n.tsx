@@ -302,6 +302,45 @@ const dict = {
   "admin.status.resolved": { zh: "已结案", en: "Resolved" },
   "admin.status.dismissed": { zh: "已驳回", en: "Dismissed" },
   "nav.admin": { zh: "处置", en: "Admin" },
+  "nav.adminUsers": { zh: "用户管理", en: "Users" },
+  "nav.adminAudit": { zh: "审计", en: "Audit" },
+
+  "content.remove": { zh: "移除", en: "Remove" },
+  "content.remove.confirm": { zh: "确认移除", en: "Confirm" },
+
+  "admin.audit": { zh: "审计日志", en: "Audit log" },
+  "admin.audit.empty": { zh: "暂无审计记录", en: "No audit records" },
+  "admin.audit.actor": { zh: "操作人", en: "Actor" },
+  "admin.audit.action.users.setRole": {
+    zh: "角色变更",
+    en: "Role change",
+  },
+  "admin.audit.action.users.setQuota": {
+    zh: "配额调整",
+    en: "Quota change",
+  },
+  "admin.audit.action.content.remove": {
+    zh: "直删内容",
+    en: "Content removal",
+  },
+
+  "admin.users": { zh: "用户管理", en: "User management" },
+  "admin.users.search": {
+    zh: "搜索用户名或 unionId…",
+    en: "Search name or unionId…",
+  },
+  "admin.users.empty": { zh: "没有匹配的用户", en: "No matching users" },
+  "admin.users.role": { zh: "角色", en: "Role" },
+  "admin.users.quota": { zh: "配额", en: "Quota" },
+  "admin.users.credits": { zh: "积分", en: "Credits" },
+  "admin.users.save": { zh: "保存", en: "Save" },
+  "admin.users.loadMore": { zh: "加载更多", en: "Load more" },
+  "admin.users.self": { zh: "你自己", en: "You" },
+  "admin.users.owner": { zh: "站长", en: "Owner" },
+  "admin.users.lastSignIn": { zh: "最近登录", en: "Last sign-in" },
+  "admin.role.user": { zh: "用户", en: "User" },
+  "admin.role.moderator": { zh: "协管", en: "Moderator" },
+  "admin.role.admin": { zh: "管理员", en: "Admin" },
 } as const;
 
 export type DictKey = keyof typeof dict;

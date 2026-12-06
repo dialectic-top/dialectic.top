@@ -49,7 +49,11 @@ export async function listUsers(opts?: {
     .limit(limit + 1);
 
   const hasMore = rows.length > limit;
-  const items = hasMore ? rows.slice(0, limit) : rows;
+  // isOwner 供前端按约束禁用不可选项（owner 角色不可变更、admin 任免仅 owner）
+  const items = (hasMore ? rows.slice(0, limit) : rows).map(u => ({
+    ...u,
+    isOwner: u.unionId === env.ownerUnionId,
+  }));
   return {
     items,
     nextCursor: hasMore ? items[items.length - 1].id : null,
@@ -122,6 +126,90 @@ export async function setUserRole(data: {
   return { id: target.id, role: data.role };
 }
 
+/**
+ * 调整用户 Agent 配额并落审计（单条 CTE 原子写，同 setUserRole）。
+ * 无角色类约束——admin 可调整任何人（含自己），门禁由过程层 users.setQuota 保证。
+ */
+export async function setUserQuota(data: {
+  actor: { id: number };
+  targetUserId: number;
+  quota: number;
+}) {
+  const target = await getDb()
+    .select({ id: users.id, freeAgentQuota: users.freeAgentQuota })
+    .from(users)
+    .where(eq(users.id, data.targetUserId))
+    .limit(1)
+    .then(rows => rows.at(0));
+
+  if (!target) {
+    throw new TRPCError({ code: "NOT_FOUND", message: "User not found" });
+  }
+  if (target.freeAgentQuota === data.quota) {
+    return { id: target.id, freeAgentQuota: target.freeAgentQuota }; // 幂等
+  }
+
+  const detail = JSON.stringify({
+    from: target.freeAgentQuota,
+    to: data.quota,
+  });
+  const result = await getDb().execute(sql`
+    WITH updated AS (
+      UPDATE users SET "freeAgentQuota" = ${data.quota}, "updatedAt" = now()
+      WHERE id = ${target.id}
+      RETURNING id
+    )
+    INSERT INTO admin_audit_logs ("actorId", "action", "targetType", "targetId", "detail")
+    SELECT ${data.actor.id}, 'users.setQuota', 'user', id, ${detail}
+    FROM updated
+    RETURNING "targetId"
+  `);
+  if (rowsOf(result).length === 0) {
+    throw new TRPCError({ code: "NOT_FOUND", message: "User not found" });
+  }
+  return { id: target.id, freeAgentQuota: data.quota };
+}
+
+/**
+ * 直删议题/发言并落审计（单条 CTE：删除与审计原子完成，同 setUserRole 模式）。
+ * 物理删——与举报处置的 deleteContent 保持一致；议题删除靠外键 cascade
+ * 连带清理其下论证/背书/邀请。detail 留快照（议题标题 / 发言前 120 字）。
+ */
+export async function removeContent(data: {
+  actor: { id: number };
+  targetType: "topic" | "argument";
+  targetId: number;
+}) {
+  const result =
+    data.targetType === "topic"
+      ? await getDb().execute(sql`
+          WITH deleted AS (
+            DELETE FROM topics WHERE id = ${data.targetId}
+            RETURNING id, title AS snapshot
+          )
+          INSERT INTO admin_audit_logs ("actorId", "action", "targetType", "targetId", "detail")
+          SELECT ${data.actor.id}, 'content.remove', 'topic', id,
+                 json_build_object('snapshot', snapshot)::text
+          FROM deleted
+          RETURNING "targetId"
+        `)
+      : await getDb().execute(sql`
+          WITH deleted AS (
+            DELETE FROM debate_arguments WHERE id = ${data.targetId}
+            RETURNING id, left(body, 120) AS snapshot
+          )
+          INSERT INTO admin_audit_logs ("actorId", "action", "targetType", "targetId", "detail")
+          SELECT ${data.actor.id}, 'content.remove', 'argument', id,
+                 json_build_object('snapshot', snapshot)::text
+          FROM deleted
+          RETURNING "targetId"
+        `);
+  if (rowsOf(result).length === 0) {
+    throw new TRPCError({ code: "NOT_FOUND", message: "Target not found" });
+  }
+  return { success: true as const };
+}
+
 /** 写一条审计记录（content.remove 等 P3 动作的公共入口） */
 export async function writeAuditLog(data: {
   actorId: number;
@@ -145,14 +233,18 @@ export async function listAuditLogs(opts?: {
 }) {
   const limit = Math.min(Math.max(opts?.limit ?? 20, 1), 50);
   const rows = await getDb()
-    .select()
+    .select({ log: adminAuditLogs, actorName: users.name })
     .from(adminAuditLogs)
+    .leftJoin(users, eq(adminAuditLogs.actorId, users.id))
     .where(opts?.cursor ? lt(adminAuditLogs.id, opts.cursor) : undefined)
     .orderBy(desc(adminAuditLogs.id))
     .limit(limit + 1);
 
   const hasMore = rows.length > limit;
-  const items = hasMore ? rows.slice(0, limit) : rows;
+  // actor 删除后留痕：actorName 为 null（同 listReports 的 reporterName 约定）
+  const items = (hasMore ? rows.slice(0, limit) : rows).map(
+    ({ log, actorName }) => ({ ...log, actorName: actorName ?? null })
+  );
   return {
     items,
     nextCursor: hasMore ? items[items.length - 1].id : null,

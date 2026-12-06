@@ -13,6 +13,8 @@ const Chat = lazy(() => import("./pages/Chat"));
 const Friends = lazy(() => import("./pages/Friends"));
 const Profile = lazy(() => import("./pages/Profile"));
 const AdminReports = lazy(() => import("./pages/AdminReports"));
+const AdminUsers = lazy(() => import("./pages/AdminUsers"));
+const AdminAudit = lazy(() => import("./pages/AdminAudit"));
 
 function PageFallback() {
   return (
@@ -36,6 +38,8 @@ export default function App() {
           <Route path="/friends" element={<Friends />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/admin/reports" element={<AdminReports />} />
+          <Route path="/admin/users" element={<AdminUsers />} />
+          <Route path="/admin/audit" element={<AdminAudit />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>

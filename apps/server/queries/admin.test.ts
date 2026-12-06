@@ -11,6 +11,7 @@ process.env.OWNER_UNION_ID = "local:rbac-owner";
 
 const { getDb, schema } = await setupTestDb();
 const admin = await import("./admin");
+const debate = await import("./debate");
 const { appRouter } = await import("../router");
 
 let ownerId: number;
@@ -52,6 +53,14 @@ describe("listUsers", () => {
     expect(u).not.toHaveProperty("email");
     expect(u).toHaveProperty("role");
     expect(u).toHaveProperty("freeAgentQuota");
+  });
+
+  it("isOwner 标记：仅 owner 行 true", async () => {
+    const found = await admin.listUsers({ query: "rbac-owner" });
+    const ownerRow = found.items.find(u => u.id === ownerId);
+    expect(ownerRow?.isOwner).toBe(true);
+    const all = await admin.listUsers({ limit: 50 });
+    expect(all.items.filter(u => u.isOwner)).toHaveLength(1);
   });
 
   it("游标分页与搜索", async () => {
@@ -163,6 +172,128 @@ describe("setUserRole 约束", () => {
   });
 });
 
+describe("setUserQuota", () => {
+  it("调整配额并落审计（from/to）", async () => {
+    const r = await admin.setUserQuota({
+      actor: { id: adminId },
+      targetUserId: userB,
+      quota: 7,
+    });
+    expect(r.freeAgentQuota).toBe(7);
+
+    const logs = await admin.listAuditLogs();
+    const log = logs.items.find(
+      l => l.action === "users.setQuota" && l.targetId === userB
+    );
+    expect(log).toBeDefined();
+    expect(log?.actorId).toBe(adminId);
+    expect(JSON.parse(log!.detail!)).toEqual({ from: 1, to: 7 });
+  });
+
+  it("配额相同则幂等返回，不重复写审计", async () => {
+    const before = (await admin.listAuditLogs()).items.length;
+    await admin.setUserQuota({
+      actor: { id: adminId },
+      targetUserId: userB,
+      quota: 7,
+    });
+    const after = (await admin.listAuditLogs()).items.length;
+    expect(after).toBe(before);
+  });
+
+  it("目标不存在 → NOT_FOUND", async () => {
+    await expect(
+      admin.setUserQuota({
+        actor: { id: adminId },
+        targetUserId: 999999,
+        quota: 5,
+      })
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+});
+
+describe("removeContent", () => {
+  it("直删发言：内容消失 + 审计留快照", async () => {
+    const topic = await debate.createTopic({
+      title: "待治理的话题",
+      category: "general",
+      authorId: userA,
+    });
+    const arg = await debate.postArgument({
+      topicId: topic.id,
+      side: "thesis",
+      body: "这条发言将被协管直接删除，审计里应留下前 120 字快照。",
+      authorId: userA,
+    });
+
+    const r = await caller(
+      modId,
+      "local:rbac-mod",
+      "moderator"
+    ).admin.removeContent({ targetType: "argument", targetId: arg.id });
+    expect(r.success).toBe(true);
+
+    const detail = await debate.getTopic(topic.id, modId);
+    expect(detail?.arguments.some(a => a.id === arg.id)).toBe(false);
+
+    const logs = await admin.listAuditLogs();
+    const log = logs.items.find(
+      l => l.action === "content.remove" && l.targetId === arg.id
+    );
+    expect(log).toBeDefined();
+    expect(log?.actorId).toBe(modId);
+    expect(log?.actorName).toBe("协管");
+    expect(log?.targetType).toBe("argument");
+    expect(JSON.parse(log!.detail!).snapshot).toContain("将被协管直接删除");
+  });
+
+  it("直删议题：cascade 清理论证", async () => {
+    const topic = await debate.createTopic({
+      title: "整个被移除的议题",
+      category: "general",
+      authorId: userA,
+    });
+    await debate.postArgument({
+      topicId: topic.id,
+      side: "thesis",
+      body: "随议题一起被 cascade 清理的发言",
+      authorId: userA,
+    });
+
+    await caller(modId, "local:rbac-mod", "moderator").admin.removeContent({
+      targetType: "topic",
+      targetId: topic.id,
+    });
+
+    const detail = await debate.getTopic(topic.id, modId);
+    expect(detail).toBeNull();
+
+    const logs = await admin.listAuditLogs();
+    const log = logs.items.find(
+      l => l.action === "content.remove" && l.targetId === topic.id
+    );
+    expect(JSON.parse(log!.detail!).snapshot).toBe("整个被移除的议题");
+  });
+
+  it("目标不存在 → NOT_FOUND", async () => {
+    await expect(
+      caller(modId, "local:rbac-mod", "moderator").admin.removeContent({
+        targetType: "argument",
+        targetId: 999999,
+      })
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
+  it("user 无 content.remove 能力 → FORBIDDEN", async () => {
+    await expect(
+      caller(userB, "local:rbac-bob", "user").admin.removeContent({
+        targetType: "argument",
+        targetId: 1,
+      })
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+});
+
 describe("router 能力门禁", () => {
   it("moderator 可访问举报队列，user 被拒", async () => {
     await expect(
@@ -179,6 +310,12 @@ describe("router 能力门禁", () => {
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(
       caller(modId, "local:rbac-mod", "moderator").admin.auditLogs()
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      caller(modId, "local:rbac-mod", "moderator").admin.setUserQuota({
+        targetUserId: userB,
+        quota: 9,
+      })
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 

@@ -1,4 +1,5 @@
 import { Link, useNavigate } from "react-router";
+import { roleHasCapability } from "@dialectic/contracts/rbac";
 import { useAuth } from "@/hooks/useAuth";
 import { useI18n } from "@/i18n";
 import {
@@ -141,12 +142,29 @@ export function SiteNav() {
                 >
                   {t("nav.profile")}
                 </DropdownMenuItem>
-                {user.role === "admin" && (
+                {/* 管理入口按能力裁剪（门禁在服务端，此处仅展示） */}
+                {roleHasCapability(user.role, "reports.view") && (
                   <DropdownMenuItem
                     className="cursor-pointer text-[13px]"
                     onSelect={() => navigate("/admin/reports")}
                   >
                     {t("nav.admin")}
+                  </DropdownMenuItem>
+                )}
+                {roleHasCapability(user.role, "users.list") && (
+                  <DropdownMenuItem
+                    className="cursor-pointer text-[13px]"
+                    onSelect={() => navigate("/admin/users")}
+                  >
+                    {t("nav.adminUsers")}
+                  </DropdownMenuItem>
+                )}
+                {roleHasCapability(user.role, "audit.view") && (
+                  <DropdownMenuItem
+                    className="cursor-pointer text-[13px]"
+                    onSelect={() => navigate("/admin/audit")}
+                  >
+                    {t("nav.adminAudit")}
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuItem

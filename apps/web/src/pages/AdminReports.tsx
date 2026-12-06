@@ -2,13 +2,16 @@ import { SiteNav } from "@/components/SiteNav";
 import { useAuth } from "@/hooks/useAuth";
 import { useI18n } from "@/i18n";
 import { trpc } from "@/providers/trpc";
+import { roleHasCapability } from "@dialectic/contracts/rbac";
 
 export default function AdminReports() {
   const { t, lang } = useI18n();
   const { user, isAuthenticated, isLoading } = useAuth();
   const utils = trpc.useUtils();
 
-  const isAdmin = isAuthenticated && user?.role === "admin";
+  // reports.view 能力对 moderator 开放（docs/rbac-design.md）
+  const isAdmin =
+    isAuthenticated && !!user && roleHasCapability(user.role, "reports.view");
 
   const reportsQuery = trpc.admin.reports.useQuery(
     { status: "pending" },

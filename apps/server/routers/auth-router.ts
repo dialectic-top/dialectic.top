@@ -10,6 +10,7 @@ import {
   loginLocal,
   registerLocal,
 } from "../auth/local-auth";
+import { env } from "../lib/env";
 
 const credentials = z.object({
   username: z.string().min(3).max(32),
@@ -25,7 +26,11 @@ function publicUser(user: UserRow): Omit<UserRow, "passwordHash"> {
 }
 
 export const authRouter = createRouter({
-  me: authedQuery.query(opts => publicUser(opts.ctx.user)),
+  // isOwner 供前端按 RBAC 约束裁剪管理入口（admin 任免仅 owner，见 docs/rbac-design.md）
+  me: authedQuery.query(opts => ({
+    ...publicUser(opts.ctx.user),
+    isOwner: opts.ctx.user.unionId === env.ownerUnionId,
+  })),
 
   /** Which sign-in mechanisms the login page should offer. */
   providers: publicQuery.query(() => ({
