@@ -101,6 +101,14 @@ const dict = {
     en: "Sign in to argue and press your seal.",
   },
   "compose.login.cta": { zh: "登录", en: "Sign in" },
+  "compose.locked": {
+    zh: "议题已被锁定，无法接受新的发言。",
+    en: "This topic is locked; no new arguments are accepted.",
+  },
+
+  "topic.locked": { zh: "已锁定", en: "Locked" },
+  "topic.lock": { zh: "锁定议题", en: "Lock topic" },
+  "topic.unlock": { zh: "解锁议题", en: "Unlock topic" },
 
   "new.title": { zh: "发起议题", en: "Open a debate" },
   "new.sub": {
@@ -388,6 +396,12 @@ const dict = {
   "admin.role.user": { zh: "用户", en: "User" },
   "admin.role.moderator": { zh: "协管", en: "Moderator" },
   "admin.role.admin": { zh: "管理员", en: "Admin" },
+  "admin.users.mute": { zh: "禁言", en: "Mute" },
+  "admin.users.unmute": { zh: "解禁", en: "Unmute" },
+  "admin.users.ban": { zh: "封禁", en: "Ban" },
+  "admin.users.unban": { zh: "解封", en: "Unban" },
+  "admin.users.muted": { zh: "已禁言", en: "Muted" },
+  "admin.users.banned": { zh: "已封禁", en: "Banned" },
 } as const;
 
 export type DictKey = keyof typeof dict;

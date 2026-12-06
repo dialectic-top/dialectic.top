@@ -31,7 +31,7 @@ apps/
     boot.ts       应用组装：Hono 路由、tRPC 挂载、健康检查、Node 启动与 bootstrap（迁移+种子）
     worker.ts     Cloudflare Workers 入口：/api/* → Hono，其余 → ASSETS binding 或内嵌资源，SPA 回退 index.html
     router.ts     tRPC 根 router（appRouter），新 router 必须在此注册
-    middleware.ts tRPC 初始化与过程定义：publicQuery / authedQuery / capabilityQuery / moderatorQuery / adminQuery
+    middleware.ts tRPC 初始化与过程定义：publicQuery / authedQuery / postingQuery / capabilityQuery / moderatorQuery / adminQuery
     context.ts    tRPC context 构造（可选鉴权）
     auth/         session.ts（JWT 签发/校验、authenticateRequest）、local-auth.ts（本地账号密码 + GitHub OAuth）
     routers/*.ts  全部业务 tRPC router（auth/debate/agent/friend/invite/report/admin/user/feed；
@@ -92,7 +92,7 @@ Node 运行时启动时自动执行 `runMigrations()`（幂等，应用 `package
 - **DB 连接工厂**：查询层只从 `./connection` import `getDb()`，由打包期重定向决定实现。
 - **neon-http 限制**：每查询一次 HTTP 往返、不支持交互式事务——代码不得依赖事务。多步写入（如积分「改余额 + 记流水」）必须合并为单条 CTE SQL（见 `apps/server/queries/credits.ts`），单语句在 PG 中天然原子。
 - **布尔与外键**：布尔字段用原生 `boolean`（0001 迁移已从 `bool_text` 枚举转换存量数据）；表间关联均带 `references()` 外键（删除行为：所属数据 cascade，可选关联如 `agents.aiConfigId` set null）——新增字段沿用这两个模式。
-- **tRPC 约定**：过程用 `apps/server/middleware.ts` 的 `publicQuery` / `authedQuery`（要求登录）/ `capabilityQuery(cap)`（能力门禁）/ `moderatorQuery` / `adminQuery`；**RBAC 能力矩阵**见 `packages/contracts/rbac.ts` 与 `docs/rbac-design.md`——角色（user/moderator/admin）是能力的命名集合，门禁按能力判定，新增特权动作须落 `admin_audit_logs` 审计（角色/配额变更与审计合并单条 CTE，见 `queries/admin.ts`）。序列化器 superjson；根 router 在 `apps/server/router.ts` 注册后前端 `trpc.<router>.<proc>` 即可用（前端经 `@dialectic/server/router` 导入 `AppRouter` 类型，纯类型推导，无需代码生成）。
+- **tRPC 约定**：过程用 `apps/server/middleware.ts` 的 `publicQuery` / `authedQuery`（要求登录）/ `postingQuery`（发帖类写操作：登录 + 未被禁言/封禁）/ `capabilityQuery(cap)`（能力门禁）/ `moderatorQuery` / `adminQuery`；用户制裁（禁言 isMuted / 封禁 isBanned，封禁在会话层 `authenticateRequest` 拒绝）与锁帖（topics.status open↔closed，写入侧 INSERT...WHERE EXISTS 守卫）见 `docs/rbac-design.md`；**RBAC 能力矩阵**见 `packages/contracts/rbac.ts` 与 `docs/rbac-design.md`——角色（user/moderator/admin）是能力的命名集合，门禁按能力判定，新增特权动作须落 `admin_audit_logs` 审计（角色/配额变更与审计合并单条 CTE，见 `queries/admin.ts`）。序列化器 superjson；根 router 在 `apps/server/router.ts` 注册后前端 `trpc.<router>.<proc>` 即可用（前端经 `@dialectic/server/router` 导入 `AppRouter` 类型，纯类型推导，无需代码生成）。
 - **内容审核（先审后发）**：UGC/AIGC 写路径（`createTopic` / `postArgument` / `registerLocal` / `saveAgentArgument`）统一经 `apps/server/moderation` 的 `assertContentAllowed`；所有判定落 `moderation_logs`。词表只收无歧义违规词——议题性词汇（如「赌博合法化」）严禁入 block，防误伤辩题。
 - **限流**：`apps/server/lib/ratelimit.ts` 内存滑动窗口，在 `boot.ts` 对 `/api/trpc/*` 分桶（auth 10/min、写 30/min、兜底 300/min）；**按过程逐个计费**——httpBatchLink 批量请求（路径 `/api/trpc/a,b,c`）逐过程计桶，任一超限整体 429 + Retry-After；单请求过程数上限 `MAX_BATCH=10`，超出或解析为空直接 400。身份：登录用户按 unionId；匿名按 IP——**可信代理边界**：Workers 运行时采信平台注入的 `cf-connecting-ip`，Node 仅在 `TRUSTED_PROXY=true` 时采信 `x-forwarded-for`，否则用 socket 对端地址，防伪造头部绕限流。Workers 上是单 isolate 近似限流。
 - **健康检查**：`/api/health` 是 liveness + 诊断（驱动类型、表清单）；`/api/health/ready` 是 readiness——DB 可达且已应用迁移数与 `migrations/` journal 一致才 200，否则 503（Workers 无文件系统，迁移校验跳过）。生产（NODE_ENV=production）启动 fail-fast：缺 `APP_SECRET`/`DATABASE_URL` 直接抛错拒启动。

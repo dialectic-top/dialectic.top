@@ -19,6 +19,8 @@ type UserItem = {
   role: UserRole;
   freeAgentQuota: number | null;
   credits: number | null;
+  isMuted: boolean;
+  isBanned: boolean;
   isOwner: boolean;
   lastSignInAt: Date | null;
 };
@@ -139,6 +141,14 @@ export default function AdminUsers() {
   const quotaMutation = trpc.admin.setUserQuota.useMutation({
     onSuccess: () => utils.admin.listUsers.invalidate(),
   });
+  const muteMutation = trpc.admin.setUserMuted.useMutation({
+    onSuccess: () => utils.admin.listUsers.invalidate(),
+  });
+  const banMutation = trpc.admin.setUserBanned.useMutation({
+    onSuccess: () => utils.admin.listUsers.invalidate(),
+  });
+  const sanctionPending = muteMutation.isPending || banMutation.isPending;
+  const sanctionError = muteMutation.error ?? banMutation.error;
 
   const items = usersQuery.data?.pages.flatMap(p => p.items) ?? [];
 
@@ -199,6 +209,16 @@ export default function AdminUsers() {
                             {t("admin.users.owner")}
                           </span>
                         )}
+                        {u.isBanned && (
+                          <span className="ml-2 bg-seal px-1.5 py-0.5 text-[10px] font-semibold text-paper">
+                            {t("admin.users.banned")}
+                          </span>
+                        )}
+                        {!u.isBanned && u.isMuted && (
+                          <span className="ml-2 border border-seal px-1.5 py-0.5 text-[10px] font-semibold text-seal">
+                            {t("admin.users.muted")}
+                          </span>
+                        )}
                       </p>
                       <p className="mt-0.5 text-[11px] text-ink-3">
                         {u.unionId}
@@ -245,15 +265,61 @@ export default function AdminUsers() {
                           })
                         }
                       />
+                      {/* 制裁约束同 RoleSelect：自己/owner 不可，admin 仅 owner 可 */}
+                      <button
+                        disabled={
+                          sanctionPending ||
+                          u.id === user?.id ||
+                          u.isOwner ||
+                          (u.role === "admin" && !user?.isOwner)
+                        }
+                        onClick={() =>
+                          muteMutation.mutate({
+                            targetUserId: u.id,
+                            muted: !u.isMuted,
+                          })
+                        }
+                        className="border border-line px-2 py-1 text-[12px] font-semibold text-ink-2 transition-colors hover:border-seal hover:text-seal disabled:opacity-40"
+                      >
+                        {u.isMuted
+                          ? t("admin.users.unmute")
+                          : t("admin.users.mute")}
+                      </button>
+                      <button
+                        disabled={
+                          sanctionPending ||
+                          u.id === user?.id ||
+                          u.isOwner ||
+                          (u.role === "admin" && !user?.isOwner)
+                        }
+                        onClick={() =>
+                          banMutation.mutate({
+                            targetUserId: u.id,
+                            banned: !u.isBanned,
+                          })
+                        }
+                        className={`border px-2 py-1 text-[12px] font-semibold transition-colors disabled:opacity-40 ${
+                          u.isBanned
+                            ? "border-line text-ink-2 hover:border-ink"
+                            : "border-seal text-seal hover:bg-seal hover:text-paper"
+                        }`}
+                      >
+                        {u.isBanned
+                          ? t("admin.users.unban")
+                          : t("admin.users.ban")}
+                      </button>
                     </span>
                   </article>
                 ))}
               </div>
             )}
 
-            {(roleMutation.error || quotaMutation.error) && (
+            {(roleMutation.error || quotaMutation.error || sanctionError) && (
               <p className="mt-4 text-[13px] text-seal">
-                {(roleMutation.error ?? quotaMutation.error)?.message}
+                {
+                  (roleMutation.error ?? quotaMutation.error ?? sanctionError)
+                    ?.message
+                }
               </p>
             )}
 

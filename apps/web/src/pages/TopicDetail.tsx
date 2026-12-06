@@ -308,6 +308,8 @@ export default function TopicDetail() {
 
   // 直删入口对 content.remove 能力（moderator+）可见，门禁在服务端
   const canRemove = !!user && roleHasCapability(user.role, "content.remove");
+  // 锁帖入口对 topics.lock 能力（moderator+）可见，门禁在服务端
+  const canLock = !!user && roleHasCapability(user.role, "topics.lock");
 
   const topicQuery = trpc.debate.get.useQuery(
     { id: topicId },
@@ -330,6 +332,13 @@ export default function TopicDetail() {
 
   const endorseMutation = trpc.debate.toggleEndorse.useMutation({
     onSuccess: () => invalidate(),
+  });
+
+  const lockMutation = trpc.admin.setTopicLocked.useMutation({
+    onSuccess: () => {
+      invalidate();
+      utils.debate.list.invalidate();
+    },
   });
 
   const onEndorse = (argumentId: number) => {
@@ -397,6 +406,27 @@ export default function TopicDetail() {
                 {isAuthenticated && (
                   <ReportButton targetType="topic" targetId={data.id} />
                 )}
+                {data.status === "closed" && (
+                  <span className="border border-seal px-2 py-0.5 font-sans text-[11px] font-semibold normal-case tracking-normal text-seal">
+                    {t("topic.locked")}
+                  </span>
+                )}
+                {canLock && (
+                  <button
+                    disabled={lockMutation.isPending}
+                    onClick={() =>
+                      lockMutation.mutate({
+                        topicId: data.id,
+                        locked: data.status !== "closed",
+                      })
+                    }
+                    className="font-sans text-[11px] font-semibold normal-case tracking-normal text-ink-3 underline transition-colors hover:text-seal disabled:opacity-40"
+                  >
+                    {data.status === "closed"
+                      ? t("topic.unlock")
+                      : t("topic.lock")}
+                  </button>
+                )}
                 {canRemove && (
                   <RemoveButton
                     targetType="topic"
@@ -423,7 +453,11 @@ export default function TopicDetail() {
               <h2 className="font-serif text-xl font-semibold">
                 {t("compose.title")}
               </h2>
-              {isAuthenticated ? (
+              {data.status === "closed" ? (
+                <p className="mt-4 border border-dashed border-line px-5 py-6 text-[13.5px] italic text-ink-3">
+                  {t("compose.locked")}
+                </p>
+              ) : isAuthenticated ? (
                 <div className="mt-5">
                   <div
                     className="flex flex-wrap gap-2"
@@ -477,6 +511,11 @@ export default function TopicDetail() {
                         : t("compose.submit")}
                     </button>
                   </div>
+                  {postMutation.error && (
+                    <p className="mt-3 text-right text-[13px] text-seal">
+                      {postMutation.error.message}
+                    </p>
+                  )}
                 </div>
               ) : (
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border border-dashed border-line px-5 py-6">
@@ -493,7 +532,7 @@ export default function TopicDetail() {
                   </button>
                 </div>
               )}
-              {isAuthenticated && (
+              {isAuthenticated && data.status !== "closed" && (
                 <DispatchPanel topicId={topicId} onSpoke={invalidate} />
               )}
             </section>

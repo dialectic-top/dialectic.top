@@ -50,6 +50,13 @@
       "when": 1796536278919,
       "tag": "0006_massive_bullseye",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796542587704,
+      "tag": "0007_talented_yellowjacket",
+      "breakpoints": true
     }
   ]
 }

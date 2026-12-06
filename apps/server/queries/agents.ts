@@ -4,12 +4,13 @@
  * Agent CRUD、派遣、配额检查
  */
 import { eq, and, count, sql } from "drizzle-orm";
+import { TRPCError } from "@trpc/server";
 import { schema } from "./active";
 import { getDb } from "./connection";
 import { rowsOf } from "./db";
 import { assertContentAllowed } from "../moderation";
 
-const { agents, agentAssignments, users, debateArguments } = schema;
+const { agents, agentAssignments, users } = schema;
 
 // ---------------------------------------------------------------------------
 // Agent CRUD
@@ -251,15 +252,17 @@ export async function saveAgentArgument(data: {
 }) {
   // AI 生成内容与 UGC 同标准过审
   await assertContentAllowed(data.body, "agent_argument");
-  const result = await getDb()
-    .insert(debateArguments)
-    .values({
-      topicId: data.topicId,
-      side: data.side as "thesis" | "antithesis" | "synthesis",
-      body: data.body,
-      authorId: data.authorId,
-      isAgent: true,
-      agentId: data.agentId,
-    });
-  return result;
+  // 与人类发言同约束：议题锁定时拒绝写入（见 queries/debate.postArgument）
+  const inserted = await getDb().execute(sql`
+    INSERT INTO debate_arguments ("topicId", side, body, "authorId", "isAgent", "agentId")
+    SELECT ${data.topicId}, ${data.side}, ${data.body}, ${data.authorId},
+           true, ${data.agentId}
+    WHERE EXISTS (
+      SELECT 1 FROM topics WHERE id = ${data.topicId} AND status = 'open'
+    )
+    RETURNING id
+  `);
+  if (rowsOf(inserted).length === 0) {
+    throw new TRPCError({ code: "FORBIDDEN", message: "Topic is locked" });
+  }
 }

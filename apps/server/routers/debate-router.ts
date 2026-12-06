@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { ArgumentSides, TopicCategories } from "@dialectic/contracts/constants";
-import { authedQuery, createRouter, publicQuery } from "../middleware";
+import {
+  authedQuery,
+  createRouter,
+  postingQuery,
+  publicQuery,
+} from "../middleware";
 import * as debate from "../queries/debate";
 
 export const debateRouter = createRouter({
@@ -21,7 +26,7 @@ export const debateRouter = createRouter({
     .input(z.object({ id: z.number().int().positive() }))
     .query(({ input, ctx }) => debate.getTopic(input.id, ctx.user?.id ?? null)),
 
-  createTopic: authedQuery
+  createTopic: postingQuery
     .input(
       z.object({
         title: z.string().trim().min(4).max(255),
@@ -33,7 +38,7 @@ export const debateRouter = createRouter({
       debate.createTopic({ ...input, authorId: ctx.user.id })
     ),
 
-  postArgument: authedQuery
+  postArgument: postingQuery
     .input(
       z.object({
         topicId: z.number().int().positive(),

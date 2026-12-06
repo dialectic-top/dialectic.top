@@ -63,5 +63,9 @@ export async function authenticateRequest(headers: Headers) {
   if (!user) {
     throw Errors.forbidden("User not found. Please re-login.");
   }
+  // 封禁即刻生效：已有 JWT 未过期也一律视为未登录（context 层catch后按匿名处理）
+  if (user.isBanned) {
+    throw Errors.forbidden("Account is banned.");
+  }
   return user;
 }

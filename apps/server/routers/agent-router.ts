@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { authedQuery, createRouter } from "../middleware";
+import { authedQuery, createRouter, postingQuery } from "../middleware";
 import {
   listAgents,
   getAgent,
@@ -167,7 +167,7 @@ export const agentRouter = createRouter({
   // -------------------------------------------------------------------------
 
   /** Agent 在话题中发言 */
-  speak: authedQuery
+  speak: postingQuery
     .input(
       z.object({
         assignmentId: z.number().int().positive(),

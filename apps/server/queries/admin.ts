@@ -40,6 +40,8 @@ export async function listUsers(opts?: {
       role: users.role,
       credits: users.credits,
       freeAgentQuota: users.freeAgentQuota,
+      isMuted: users.isMuted,
+      isBanned: users.isBanned,
       createdAt: users.createdAt,
       lastSignInAt: users.lastSignInAt,
     })
@@ -168,6 +170,129 @@ export async function setUserQuota(data: {
     throw new TRPCError({ code: "NOT_FOUND", message: "User not found" });
   }
   return { id: target.id, freeAgentQuota: data.quota };
+}
+
+/**
+ * 用户制裁（禁言/封禁）并落审计（单条 CTE 原子写，同 setUserRole）。约束：
+ * - 不能制裁自己；owner 免疫
+ * - 目标是 admin 时仅 owner 本人可操作（与角色变更约束对齐）
+ * 禁言：可登录浏览，发帖类 mutation 被 postingQuery 拦截；
+ * 封禁：会话层 authenticateRequest 直接拒绝，视为未登录。
+ */
+export async function setUserSanction(data: {
+  actor: { id: number; unionId: string };
+  targetUserId: number;
+  field: "isMuted" | "isBanned";
+  value: boolean;
+}) {
+  const target = await getDb()
+    .select({
+      id: users.id,
+      unionId: users.unionId,
+      role: users.role,
+      isMuted: users.isMuted,
+      isBanned: users.isBanned,
+    })
+    .from(users)
+    .where(eq(users.id, data.targetUserId))
+    .limit(1)
+    .then(rows => rows.at(0));
+
+  if (!target) {
+    throw new TRPCError({ code: "NOT_FOUND", message: "User not found" });
+  }
+  if (target.id === data.actor.id) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "Cannot sanction yourself",
+    });
+  }
+  const actorIsOwner = data.actor.unionId === env.ownerUnionId;
+  if (target.unionId === env.ownerUnionId) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "The owner cannot be sanctioned",
+    });
+  }
+  if (target.role === "admin" && !actorIsOwner) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "Only the owner can sanction an admin",
+    });
+  }
+  const from = target[data.field];
+  if (from === data.value) {
+    return { id: target.id, [data.field]: from }; // 幂等
+  }
+
+  const action = data.field === "isMuted" ? "users.mute" : "users.ban";
+  // 列名来自固定二选一（非用户输入），raw 注入需带引号保留大小写
+  const column = data.field === "isMuted" ? '"isMuted"' : '"isBanned"';
+  const detail = JSON.stringify({ from, to: data.value });
+  const result = await getDb().execute(sql`
+    WITH updated AS (
+      UPDATE users SET ${sql.raw(column)} = ${data.value}, "updatedAt" = now()
+      WHERE id = ${target.id}
+      RETURNING id
+    )
+    INSERT INTO admin_audit_logs ("actorId", "action", "targetType", "targetId", "detail")
+    SELECT ${data.actor.id}, ${action}, 'user', id, ${detail}
+    FROM updated
+    RETURNING "targetId"
+  `);
+  if (rowsOf(result).length === 0) {
+    throw new TRPCError({ code: "NOT_FOUND", message: "User not found" });
+  }
+  return { id: target.id, [data.field]: data.value };
+}
+
+/**
+ * 锁定/解锁议题（status open ↔ closed）并落审计（单条 CTE 原子写）。
+ * 锁定的议题仍可浏览，但人类与 AI 发言的写入均被拒绝
+ * （见 queries/debate.postArgument / queries/agents.saveAgentArgument）。
+ */
+export async function setTopicLocked(data: {
+  actor: { id: number };
+  topicId: number;
+  locked: boolean;
+}) {
+  const target = await getDb()
+    .select({ id: schema.topics.id, status: schema.topics.status })
+    .from(schema.topics)
+    .where(eq(schema.topics.id, data.topicId))
+    .limit(1)
+    .then(rows => rows.at(0));
+
+  if (!target) {
+    throw new TRPCError({ code: "NOT_FOUND", message: "Topic not found" });
+  }
+  if (target.status !== "open" && target.status !== "closed") {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: `Topic in status "${target.status}" cannot be locked`,
+    });
+  }
+  const to = data.locked ? "closed" : "open";
+  if (target.status === to) {
+    return { id: target.id, status: to }; // 幂等
+  }
+
+  const detail = JSON.stringify({ from: target.status, to });
+  const result = await getDb().execute(sql`
+    WITH updated AS (
+      UPDATE topics SET status = ${to}
+      WHERE id = ${target.id}
+      RETURNING id
+    )
+    INSERT INTO admin_audit_logs ("actorId", "action", "targetType", "targetId", "detail")
+    SELECT ${data.actor.id}, 'topics.lock', 'topic', id, ${detail}
+    FROM updated
+    RETURNING "targetId"
+  `);
+  if (rowsOf(result).length === 0) {
+    throw new TRPCError({ code: "NOT_FOUND", message: "Topic not found" });
+  }
+  return { id: target.id, status: to };
 }
 
 /**

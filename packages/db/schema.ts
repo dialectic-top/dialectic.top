@@ -72,6 +72,9 @@ export const users = pgTable("users", {
   // Agora: 积分系统
   credits: bigint("credits", { mode: "number" }).default(0),
   freeAgentQuota: integer("freeAgentQuota").default(1),
+  // 治理制裁：禁言（可登录浏览，禁止发帖）/ 封禁（会话层直接拒绝）
+  isMuted: boolean("isMuted").default(false).notNull(),
+  isBanned: boolean("isBanned").default(false).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt")
     .defaultNow()

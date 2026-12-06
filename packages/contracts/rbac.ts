@@ -13,9 +13,12 @@ export const Capabilities = [
   "reports.view",
   "reports.resolve",
   "content.remove",
+  "topics.lock",
   "users.list",
   "users.setRole",
   "users.setQuota",
+  "users.mute",
+  "users.ban",
   "audit.view",
 ] as const;
 export type Capability = (typeof Capabilities)[number];
@@ -23,14 +26,22 @@ export type Capability = (typeof Capabilities)[number];
 /** 角色 → 能力全集（显式扁平，不做继承） */
 export const RoleCapabilities = {
   user: [],
-  moderator: ["reports.view", "reports.resolve", "content.remove"],
+  moderator: [
+    "reports.view",
+    "reports.resolve",
+    "content.remove",
+    "topics.lock",
+  ],
   admin: [
     "reports.view",
     "reports.resolve",
     "content.remove",
+    "topics.lock",
     "users.list",
     "users.setRole",
     "users.setQuota",
+    "users.mute",
+    "users.ban",
     "audit.view",
   ],
 } as const satisfies Record<UserRole, readonly Capability[]>;

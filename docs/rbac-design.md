@@ -22,10 +22,15 @@
 | `reports.view`     | 查看举报队列                 | —    | ✓         | ✓     |
 | `reports.resolve`  | 处置举报（含删内容）         | —    | ✓         | ✓     |
 | `content.remove`   | 直删议题/发言（不走举报）    | —    | ✓         | ✓     |
+| `topics.lock`      | 锁定/解锁议题（禁止新发言）  | —    | ✓         | ✓     |
 | `users.list`       | 用户列表/搜索（管理视角）    | —    | —         | ✓     |
 | `users.setRole`    | 变更角色（user ↔ moderator） | —    | —         | ✓     |
 | `users.setQuota`   | 调整 Agent 配额              | —    | —         | ✓     |
+| `users.mute`       | 禁言/解禁（可浏览不可发帖）  | —    | —         | ✓     |
+| `users.ban`        | 封禁/解封（会话层拒绝）      | —    | —         | ✓     |
 | `audit.view`       | 查看审计日志                 | —    | —         | ✓     |
+
+**用户制裁（P3.5 补充）**：`users.isMuted` / `users.isBanned` 两列（迁移 0007）。禁言由 `postingQuery`（`apps/server/middleware.ts`）在发帖类 mutation（发议题/发言/AI 发言）拦截；封禁在会话层 `authenticateRequest` 直接拒绝（已有 JWT 立即失效，按匿名浏览）。锁帖复用 `topics.status`（open ↔ closed），写入侧由 `postArgument` / `saveAgentArgument` 的 INSERT...WHERE EXISTS 单语句守卫。约束同角色变更：不能制裁自己、owner 免疫、目标是 admin 时仅 owner 可操作；全部动作落 `admin_audit_logs`（`users.mute` / `users.ban` / `topics.lock`）。
 
 实现：`packages/contracts` 导出 `Capabilities` 常量数组、`RoleCapabilities: Record<UserRole, readonly Capability[]>` 与 `roleHasCapability(role, cap)` 纯函数；前后端共享同一份真源，前端只用它做展示裁剪（门禁永远在服务端）。
 
@@ -124,7 +129,7 @@ export const adminQuery; /* 保留，等价 capabilityQuery("users.setRole") 的
 
 ## 六、不做什么
 
-- **不建 permissions 表 / 不做后台自由勾选能力**：当前 7 个能力、3 档角色，代码常量是最简真源；数据化留给 P4 触发条件。
+- **不建 permissions 表 / 不做后台自由勾选能力**：当前 10 个能力、3 档角色，代码常量是最简真源；数据化留给 P4 触发条件。
 - **不做资源级 ACL 表**（「谁能看哪个话题」）：ownership 查询层过滤已覆盖私有资源；公开内容无此需求。
 - **不做 ABAC/策略引擎**：没有按属性（时间、地域、积分等级）动态判权的场景。
 - **角色不继承**：矩阵显式扁平列出每个角色的能力全集，可读性优先于 DRY。

@@ -1,7 +1,9 @@
 import { and, desc, eq, inArray, lt, sql } from "drizzle-orm";
+import { TRPCError } from "@trpc/server";
 import { schema } from "./active";
 import type { ArgumentSide } from "@dialectic/contracts/constants";
 import { getDb } from "./connection";
+import { rowsOf } from "./db";
 import { assertContentAllowed } from "../moderation";
 
 const { topics, debateArguments, endorsements, users, agents } = schema;
@@ -220,16 +222,31 @@ export async function postArgument(data: {
 }) {
   await assertContentAllowed(data.body, "argument");
   const db = getDb();
-  const [row] = await db
-    .insert(debateArguments)
-    .values({
-      topicId: data.topicId,
-      side: data.side,
-      body: data.body,
-      authorId: data.authorId,
-    })
-    .returning({ id: debateArguments.id });
-  return { id: Number(row.id) };
+  // INSERT ... WHERE EXISTS 把「议题处于 open」的判断并入单条语句——
+  // neon-http 不支持交互式事务，先查后写在并发下会与锁帖竞争（项目既有
+  // 模式，见 queries/agents.assignAgent）
+  const inserted = await db.execute(sql`
+    INSERT INTO debate_arguments ("topicId", side, body, "authorId")
+    SELECT ${data.topicId}, ${data.side}, ${data.body}, ${data.authorId}
+    WHERE EXISTS (
+      SELECT 1 FROM topics WHERE id = ${data.topicId} AND status = 'open'
+    )
+    RETURNING id
+  `);
+  const rows = rowsOf(inserted);
+  if (rows.length === 0) {
+    const topic = await db
+      .select({ status: topics.status })
+      .from(topics)
+      .where(eq(topics.id, data.topicId))
+      .limit(1)
+      .then(r => r.at(0));
+    if (!topic) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "Topic not found" });
+    }
+    throw new TRPCError({ code: "FORBIDDEN", message: "Topic is locked" });
+  }
+  return { id: Number(rows[0].id) };
 }
 
 export async function toggleEndorsement(argumentId: number, userId: number) {

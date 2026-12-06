@@ -11,6 +11,8 @@ import {
   listUsers,
   setUserRole,
   setUserQuota,
+  setUserSanction,
+  setTopicLocked,
   removeContent,
   listAuditLogs,
 } from "../queries/admin";
@@ -100,6 +102,56 @@ export const adminRouter = createRouter({
         actor: { id: ctx.user.id },
         targetUserId: input.targetUserId,
         quota: input.quota,
+      })
+    ),
+
+  /** 锁定/解锁议题（moderator+）：锁定后仍可浏览，禁止新发言 */
+  setTopicLocked: capabilityQuery("topics.lock")
+    .input(
+      z.object({
+        topicId: z.number().int().positive(),
+        locked: z.boolean(),
+      })
+    )
+    .mutation(({ ctx, input }) =>
+      setTopicLocked({
+        actor: { id: ctx.user.id },
+        topicId: input.topicId,
+        locked: input.locked,
+      })
+    ),
+
+  /** 禁言/解禁（admin）：可登录浏览，禁止发帖 */
+  setUserMuted: capabilityQuery("users.mute")
+    .input(
+      z.object({
+        targetUserId: z.number().int().positive(),
+        muted: z.boolean(),
+      })
+    )
+    .mutation(({ ctx, input }) =>
+      setUserSanction({
+        actor: { id: ctx.user.id, unionId: ctx.user.unionId },
+        targetUserId: input.targetUserId,
+        field: "isMuted",
+        value: input.muted,
+      })
+    ),
+
+  /** 封禁/解封（admin）：会话层直接拒绝，视为未登录 */
+  setUserBanned: capabilityQuery("users.ban")
+    .input(
+      z.object({
+        targetUserId: z.number().int().positive(),
+        banned: z.boolean(),
+      })
+    )
+    .mutation(({ ctx, input }) =>
+      setUserSanction({
+        actor: { id: ctx.user.id, unionId: ctx.user.unionId },
+        targetUserId: input.targetUserId,
+        field: "isBanned",
+        value: input.banned,
       })
     ),
 
