@@ -133,11 +133,12 @@ Node 运行时启动时自动执行 `runMigrations()`（幂等，应用 `package
 
 ## 部署
 
-- **Cloudflare Workers（主目标）**：`.github/workflows/deploy.yml`，推送 `main` 先过 verify job（check/lint/format:check/test/build/build:worker，与 `.github/workflows/ci.yml` 同款，红即不部署），再构建并用 wrangler-action（wrangler 4.124.0，必须 4.x）部署；随后以 `wrangler secret put` 注入 `APP_SECRET`、`DATABASE_URL`；最后用 `workers.dev` 域名打 `/api/health` 冒烟（自定义域名 dialectic.top 开了 Bot Fight Mode，CI 网络被 403 拦截属预期）。所需 GitHub Secrets：`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`、`APP_SECRET`、`DATABASE_URL`。
+- **CI**：`.github/workflows/ci.yml`，推送 `main` 与 PR 时跑 verify 门禁（check/lint/format:check/test/build/build:worker）+ E2E（Playwright），不做部署——部署只随 tag 发布发生（见下条）。所需 GitHub Secrets：`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`、`APP_SECRET`、`DATABASE_URL`。
 - **自定义域名**：dialectic.top 在账户级挂载（Workers Domains），不在 `wrangler.toml` 声明 routes——刻意如此，避免 CI 令牌需要 Zone 权限。
 - **wrangler.toml 不写敏感值**：敏感值一律 `wrangler secret put`；`[vars]` 只放非敏感项。
 - **Docker 一体化（自托管）**：根目录 `Dockerfile`（多阶段：build 阶段先 COPY 各包 package.json 再 `pnpm install`，产物为 esbuild 全量打包的 `dist/boot.js`，运行时不依赖 node_modules）+ `compose.yaml`（app + pgvector/pgvector:pg16）。`cp .env.example .env` 填 `APP_ID`/`APP_SECRET`/`POSTGRES_PASSWORD` 后 `docker compose up -d --build`；镜像内迁移位于 `./db/migrations`（从 `packages/db/migrations` 拷贝），首次启动自动迁移+种子。详见 `deploy/README.md`。
 - **手动部署**：见 `deploy/README.md`「手动部署（wrangler）」（`wrangler deploy` + secret put + `pnpm db:push`）。
+- **Tag 发布**：`.github/workflows/release.yml`，推 `v*` tag 触发——verify 门禁后三线并行：①GHCR 多架构镜像（`ghcr.io/<owner>/<repo>:<tag>` + `:latest`）；②GitHub Release（`scripts/release-notes.mjs` 生成 changelog + 两 tag 间迁移 SQL diff，附件为替换好镜像路径的 `compose.release.yaml` 与 `.env.example`）；③演示环境（现有 `dialectic` Worker 即演示站，dialectic.top 也是它；发布时 `db:push` → wrangler-action 部署 → `wrangler secret put` 注入 `APP_SECRET`/`DATABASE_URL` → `scripts/reset-demo-db.mjs` 清空业务表重种子——⚠️ 会清掉线上注册用户数据）。零新增 Secrets：与 CI 同一套仓库 Secrets。GHCR 用 `GITHUB_TOKEN`，无需额外配置。自托管升级 = 拉新镜像重启（启动迁移幂等），无需传统升级包。
 
 ## 安全注意事项
 

@@ -1,0 +1,37 @@
+# Release 附件用 compose：直接拉取 GHCR 预构建镜像，不从源码构建。
+# __REPO__ 占位符由 release.yml 在发布时替换为实际 ghcr 路径（github.repository）。
+services:
+  app:
+    image: ghcr.io/__REPO__:latest
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      APP_ID: ${APP_ID:?APP_ID required}
+      APP_SECRET: ${APP_SECRET:?APP_SECRET required}
+      DATABASE_URL: postgres://dialectic:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}@db:5432/dialectic
+      # OWNER_UNION_ID: ""        # 可选：首个登录即获 admin 角色
+      # GITHUB_CLIENT_ID: ""      # 可选：GitHub OAuth
+      # GITHUB_CLIENT_SECRET: ""
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: docker.m.daocloud.io/pgvector/pgvector:pg16 # pgvector 扩展备用（Arena 二期语义检索）
+    environment:
+      POSTGRES_USER: dialectic
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}
+      POSTGRES_DB: dialectic
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dialectic -d dialectic"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  pgdata:

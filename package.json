@@ -21,6 +21,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
+    "db:reset-demo": "node scripts/reset-demo-db.mjs",
     "build:worker": "node scripts/build-worker.mjs",
     "prepare": "husky"
   },

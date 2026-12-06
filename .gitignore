@@ -50,3 +50,5 @@ coverage/
 __pycache__/
 *.py[cod]
 
+release-notes.md
+/compose.release.yaml

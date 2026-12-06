@@ -20,9 +20,10 @@ docker compose up -d --build
 可用 host 网络 override 规避——参考测试服务器上的 `compose.override.yaml`
 （该文件仅存在于服务器，PG 端口避开被占用的 5432 改用 5433）。
 
-## GitHub Actions 自动部署（推荐）
+## GitHub Actions（CI + 发布）
 
-`.github/workflows/deploy.yml`：推送 `main` 即构建并部署。仓库
+`.github/workflows/ci.yml`：推送 `main` 与 PR 时跑 verify 门禁 + E2E，不做部署。
+部署只发生在 tag 发布（见下节）。仓库
 **Settings → Secrets and variables → Actions** 需配置：
 
 | Secret                  | 值                                                |
@@ -31,6 +32,25 @@ docker compose up -d --build
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare 账户 ID                                |
 | `APP_SECRET`            | JWT 签名密钥                                      |
 | `DATABASE_URL`          | PostgreSQL 连接串（postgres://user:pass@host/db） |
+
+## Tag 发布（GHCR 镜像 + GitHub Release + 演示环境）
+
+`.github/workflows/release.yml`：推 `v*` tag 触发（`git tag v0.1.0 && git push origin v0.1.0`），
+verify 门禁（与 ci.yml 同款）全绿后三线并行：
+
+1. **GHCR 多架构镜像**：`ghcr.io/<owner>/<repo>:<tag>` + `:latest`
+   （linux/amd64 + arm64；用 `GITHUB_TOKEN` 推送，无需额外 Secret）。
+2. **GitHub Release**：`scripts/release-notes.mjs` 自动生成 changelog
+   （两 tag 间 commit 清单）与迁移 diff（新增迁移 SQL 全文 + 人工注意项）；
+   附件 `compose.release.yaml`（镜像路径已替换，拉预构建镜像，不从源码构建）
+   与 `.env.example`。自托管升级 = 拉新镜像重启，启动迁移幂等自动补齐。
+3. **演示环境**：现有 `dialectic` Worker 即演示站（dialectic.top 挂在它上面），
+   复用上表同一套仓库 Secrets（`DATABASE_URL`/`APP_SECRET`，零新增）；部署后
+   `scripts/reset-demo-db.mjs` 清空业务表并重种子——每次发布演示站回到干净演示态。
+   ⚠️ 这会清掉线上全部注册用户数据，该站应只作演示用途。
+
+本地调试演示库重置：`DATABASE_URL=postgres://... pnpm db:reset-demo`
+（未设 DATABASE_URL 时落本地 PGlite，⚠️ 会清空并重种子该库）。
 
 ## 手动部署（wrangler）
 

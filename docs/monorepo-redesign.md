@@ -51,7 +51,7 @@ vite / esbuild / vitest / tsconfig 四处别名配置全部删除，依赖解析
 
 ### 3. 构建产物路径不变
 
-根目录脚本保持原有命令名与产物位置，CI（`.github/workflows/deploy.yml`）、`wrangler.toml`、`deploy/deploy.py`、`Dockerfile` 的运行时部分零改动：
+根目录脚本保持原有命令名与产物位置，CI（`.github/workflows/ci.yml` / `release.yml`）、`wrangler.toml`、`deploy/deploy.py`、`Dockerfile` 的运行时部分零改动：
 
 | 产物               | 位置（不变）            | 来源                                                    |
 | ------------------ | ----------------------- | ------------------------------------------------------- |
@@ -104,7 +104,7 @@ vite 与插件放根 devDependencies：vite.config.ts 虽在 `apps/web/`，但�
 ### 10. 不受影响的部分
 
 - eslint flat config（`**/*.{ts,tsx}` 通配）、prettier、husky、lint-staged：根级工具，零改动
-- `.github/workflows/deploy.yml`：根脚本名不变，零改动
+- `.github/workflows/`（ci.yml / release.yml）：根脚本名不变，零改动
 - `wrangler.toml`、`deploy/deploy.py`：产物路径不变，零改动
 - 运行时架构要点（双入口、env getter、bool_text、neon-http 限制等）：全部保留
 

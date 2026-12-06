@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # 发布门禁：以下全部通过才允许合并 / 部署（deploy.yml 的 verify job 同款）。
+  # 发布门禁：以下全部通过才允许合并 / 发布（release.yml 的 verify job 同款）。
   # pnpm 版本由根 package.json 的 packageManager 字段固定，
   # pnpm/action-setup 自动对齐，无需在此声明版本。
   verify:
