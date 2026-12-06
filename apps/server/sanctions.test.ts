@@ -17,6 +17,9 @@ const debate = await import("./queries/debate");
 const agentsQ = await import("./queries/agents");
 const adminQ = await import("./queries/admin");
 
+// owner 即时提权测试依赖（env getter 运行时读取，import 后设置即可）
+process.env.OWNER_UNION_ID = "local:s-owner";
+
 function caller(userId: number, role = "user") {
   return appRouter.createCaller({
     req: new Request("http://localhost/api/trpc"),
@@ -159,6 +162,36 @@ describe("用户制裁", () => {
         banned: true,
       })
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+});
+
+describe("owner 即时提权", () => {
+  it("既有会话无需重新登录：请求时匹配 OWNER_UNION_ID 即提为 admin 并落库", async () => {
+    const ownerId = await createTestUser(
+      getDb,
+      schema,
+      "local:s-owner",
+      "站长"
+    );
+    const token = await signSessionToken({
+      unionId: "local:s-owner",
+      clientId: "test",
+    });
+    const headers = new Headers({
+      cookie: `${Session.cookieName}=${token}`,
+    });
+
+    const user = await authenticateRequest(headers);
+    expect(user.id).toBe(ownerId);
+    expect(user.role).toBe("admin");
+
+    const row = await getDb()
+      .select({ role: schema.users.role })
+      .from(schema.users)
+      .where(eq(schema.users.id, ownerId))
+      .limit(1)
+      .then(r => r[0]);
+    expect(row.role).toBe("admin");
   });
 });
 

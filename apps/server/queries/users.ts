@@ -15,6 +15,17 @@ export async function findUserByUnionId(unionId: string) {
   return rows.at(0);
 }
 
+/**
+ * 提升为 admin（owner 即时提权用）。只在 unionId 匹配 OWNER_UNION_ID
+ * 且当前非 admin 时由 authenticateRequest 调用，平时零开销。
+ */
+export async function promoteToAdmin(unionId: string) {
+  await getDb()
+    .update(users)
+    .set({ role: "admin" })
+    .where(eq(users.unionId, unionId));
+}
+
 export async function upsertUser(data: InsertUser) {
   const values = { ...data };
   const updateSet: Partial<InsertUser> = {

@@ -8,7 +8,7 @@ import * as jose from "jose";
 import { env } from "../lib/env";
 import { Session } from "@dialectic/contracts/constants";
 import { Errors } from "@dialectic/contracts/errors";
-import { findUserByUnionId } from "../queries/users";
+import { findUserByUnionId, promoteToAdmin } from "../queries/users";
 import type { SessionPayload } from "../types";
 
 const JWT_ALG = "HS256";
@@ -66,6 +66,12 @@ export async function authenticateRequest(headers: Headers) {
   // 封禁即刻生效：已有 JWT 未过期也一律视为未登录（context 层catch后按匿名处理）
   if (user.isBanned) {
     throw Errors.forbidden("Account is banned.");
+  }
+  // owner 即时提权：unionId 匹配 OWNER_UNION_ID 即保证 admin——不依赖登录
+  // 路径的 upsert，「先登录、后配置」的既有会话刷新页面即生效
+  if (user.unionId === env.ownerUnionId && user.role !== "admin") {
+    await promoteToAdmin(user.unionId);
+    user.role = "admin";
   }
   return user;
 }

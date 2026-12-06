@@ -96,7 +96,7 @@ Node 运行时启动时自动执行 `runMigrations()`（幂等，应用 `package
 - **内容审核（先审后发）**：UGC/AIGC 写路径（`createTopic` / `postArgument` / `registerLocal` / `saveAgentArgument`）统一经 `apps/server/moderation` 的 `assertContentAllowed`；所有判定落 `moderation_logs`。词表只收无歧义违规词——议题性词汇（如「赌博合法化」）严禁入 block，防误伤辩题。
 - **限流**：`apps/server/lib/ratelimit.ts` 内存滑动窗口，在 `boot.ts` 对 `/api/trpc/*` 分桶（auth 10/min、写 30/min、兜底 300/min）；**按过程逐个计费**——httpBatchLink 批量请求（路径 `/api/trpc/a,b,c`）逐过程计桶，任一超限整体 429 + Retry-After；单请求过程数上限 `MAX_BATCH=10`，超出或解析为空直接 400。身份：登录用户按 unionId；匿名按 IP——**可信代理边界**：Workers 运行时采信平台注入的 `cf-connecting-ip`，Node 仅在 `TRUSTED_PROXY=true` 时采信 `x-forwarded-for`，否则用 socket 对端地址，防伪造头部绕限流。Workers 上是单 isolate 近似限流。
 - **健康检查**：`/api/health` 是 liveness + 诊断（驱动类型、表清单）；`/api/health/ready` 是 readiness——DB 可达且已应用迁移数与 `migrations/` journal 一致才 200，否则 503（Workers 无文件系统，迁移校验跳过）。生产（NODE_ENV=production）启动 fail-fast：缺 `APP_SECRET`/`DATABASE_URL` 直接抛错拒启动。
-- **OWNER_UNION_ID**：配置后该 unionId 用户登录即获 admin 角色；owner 角色不可被变更，admin 档的授予/撤销仅限 owner（见 `docs/rbac-design.md` §二）。
+- **OWNER_UNION_ID**：配置后该 unionId 用户即获 admin 角色——`authenticateRequest` 每次校验会话时即时提权（`queries/users.promoteToAdmin`），既有会话无需重新登录；owner 角色不可被变更，admin 档的授予/撤销仅限 owner（见 `docs/rbac-design.md` §二）。
 
 ## 代码风格
 
@@ -116,7 +116,7 @@ Node 运行时启动时自动执行 `runMigrations()`（幂等，应用 `package
 | `APP_ID` / `APP_SECRET`                     | 应用 ID；JWT 签名密钥（生产必填，缺失时启动报错）                |
 | `DATABASE_URL`                              | PostgreSQL 连接串；留空则本地用 PGlite                           |
 | `DB_DRIVER=pglite` / `PGLITE_PATH`          | 强制/指定 PGlite（默认 `./.pglite-data`）                        |
-| `OWNER_UNION_ID`                            | 首个登录获 admin 的用户 unionId                                  |
+| `OWNER_UNION_ID`                            | owner 用户的 unionId，会话校验时即时提为 admin                   |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | 可选 GitHub OAuth                                                |
 | `NODE_ENV`                                  | production 时 `env.required()` 对缺失变量抛错                    |
 | `MIGRATIONS_FOLDER`                         | 可选显式指定迁移目录（源码与打包布局深度不同，默认按存在性探测） |
