@@ -71,8 +71,7 @@ export async function getHotTopics(opts: {
         (coalesce(${argCounts.count}, 0) * 2 + coalesce(${endoCounts.count}, 0))
         * 1000.0
         / (
-          (strftime('%s', 'now') - ${topics.createdAt} / 1000) / 3600.0
-          * (strftime('%s', 'now') - ${topics.createdAt} / 1000) / 3600.0
+          pow(extract(epoch from (now() - ${topics.createdAt})) / 3600.0, 1.5)
           + 1
         )
       `.as("score"),

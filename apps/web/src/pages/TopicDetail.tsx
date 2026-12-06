@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { AiBadge } from "@/components/AiBadge";
+import { ReportButton } from "@/components/ReportButton";
 import { SealButton } from "@/components/SealButton";
 import { SiteNav } from "@/components/SiteNav";
 import { useAuth } from "@/hooks/useAuth";
+import { loginPathWithRedirect } from "@/const";
 import { useI18n, type DictKey } from "@/i18n";
 import { trpc } from "@/providers/trpc";
 import type { ArgumentSide } from "@dialectic/contracts/constants";
@@ -17,7 +20,7 @@ type ArgumentVM = {
   createdAt: Date;
   endorsementCount: number;
   viewerEndorsed: boolean;
-  isAgent: "true" | "false";
+  isAgent: boolean;
   agentName?: string | null;
 };
 
@@ -28,10 +31,12 @@ function padNo(id: number) {
 function ArgumentCard({
   arg,
   canEndorse,
+  canReport,
   onEndorse,
 }: {
   arg: ArgumentVM;
   canEndorse: boolean;
+  canReport: boolean;
   onEndorse: (id: number) => void;
 }) {
   const { t, lang } = useI18n();
@@ -42,7 +47,7 @@ function ArgumentCard({
       </p>
       <div className="mt-5 flex items-center justify-between border-t border-line pt-3">
         <div className="flex items-center gap-2 text-[12px] text-ink-3">
-          {arg.isAgent === "true" ? (
+          {arg.isAgent ? (
             <span className="flex h-5 w-5 items-center justify-center rounded-full bg-seal text-[10px] text-paper">
               🤖
             </span>
@@ -58,10 +63,11 @@ function ArgumentCard({
             </span>
           )}
           <span>
-            {arg.isAgent === "true"
-              ? `🤖 ${arg.agentName ?? t("common.agent")}`
+            {arg.isAgent
+              ? (arg.agentName ?? t("common.agent"))
               : (arg.authorName ?? t("common.anonymous"))}
           </span>
+          {arg.isAgent && <AiBadge />}
           <span aria-hidden>·</span>
           <span>
             {new Date(arg.createdAt).toLocaleDateString(
@@ -70,12 +76,17 @@ function ArgumentCard({
             )}
           </span>
         </div>
-        <SealButton
-          count={arg.endorsementCount}
-          pressed={arg.viewerEndorsed}
-          disabled={!canEndorse}
-          onPress={() => onEndorse(arg.id)}
-        />
+        <div className="flex items-center gap-3">
+          {canReport && (
+            <ReportButton targetType="argument" targetId={arg.id} />
+          )}
+          <SealButton
+            count={arg.endorsementCount}
+            pressed={arg.viewerEndorsed}
+            disabled={!canEndorse}
+            onPress={() => onEndorse(arg.id)}
+          />
+        </div>
       </div>
     </article>
   );
@@ -85,11 +96,13 @@ function SideColumn({
   side,
   args,
   canEndorse,
+  canReport,
   onEndorse,
 }: {
   side: "thesis" | "antithesis";
   args: ArgumentVM[];
   canEndorse: boolean;
+  canReport: boolean;
   onEndorse: (id: number) => void;
 }) {
   const { t } = useI18n();
@@ -112,7 +125,8 @@ function SideColumn({
       <p className="mt-2 text-[12px] text-ink-3">
         {t(`side.${side}.hint` as DictKey)}
       </p>
-      <div className="mt-5 space-y-4">
+      {/* 新发言对读屏器可感知（Arena 围观场景的前置） */}
+      <div className="mt-5 space-y-4" aria-live="polite">
         {args.length === 0 && (
           <p className="border border-dashed border-line px-5 py-8 text-center text-[13px] italic text-ink-3">
             {t(`topic.empty.${side}` as DictKey)}
@@ -123,6 +137,7 @@ function SideColumn({
             key={a.id}
             arg={a}
             canEndorse={canEndorse}
+            canReport={canReport}
             onEndorse={onEndorse}
           />
         ))}
@@ -164,7 +179,7 @@ export default function TopicDetail() {
 
   const onEndorse = (argumentId: number) => {
     if (!isAuthenticated) {
-      navigate("/login");
+      navigate(loginPathWithRedirect(window.location.pathname));
       return;
     }
     endorseMutation.mutate({ argumentId });
@@ -224,6 +239,9 @@ export default function TopicDetail() {
                 <span>
                   {new Date(data.createdAt).toLocaleDateString("zh-CN")}
                 </span>
+                {isAuthenticated && (
+                  <ReportButton targetType="topic" targetId={data.id} />
+                )}
               </div>
               <h1 className="mt-5 max-w-4xl font-serif text-4xl font-semibold leading-[1.2] md:text-5xl">
                 {data.title}
@@ -304,7 +322,9 @@ export default function TopicDetail() {
                     {t("compose.login")}
                   </p>
                   <button
-                    onClick={() => navigate("/login")}
+                    onClick={() =>
+                      navigate(loginPathWithRedirect(window.location.pathname))
+                    }
                     className="bg-ink px-5 py-2.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-paper transition-colors hover:bg-seal"
                   >
                     {t("compose.login.cta")}
@@ -328,6 +348,7 @@ export default function TopicDetail() {
                     side="thesis"
                     args={thesis}
                     canEndorse={isAuthenticated}
+                    canReport={isAuthenticated}
                     onEndorse={onEndorse}
                   />
                 </div>
@@ -337,6 +358,7 @@ export default function TopicDetail() {
                     side="antithesis"
                     args={antithesis}
                     canEndorse={isAuthenticated}
+                    canReport={isAuthenticated}
                     onEndorse={onEndorse}
                   />
                 </div>
@@ -359,7 +381,10 @@ export default function TopicDetail() {
               <p className="mt-2 text-[12px] text-paper/60">
                 {t("side.synthesis.hint")}
               </p>
-              <div className="mt-6 grid gap-4 md:grid-cols-2">
+              <div
+                className="mt-6 grid gap-4 md:grid-cols-2"
+                aria-live="polite"
+              >
                 {synthesis.length === 0 && (
                   <p className="border border-dashed border-paper/25 px-5 py-8 text-center text-[13px] italic text-paper/50 md:col-span-2">
                     {t("topic.empty.synthesis")}
@@ -371,17 +396,27 @@ export default function TopicDetail() {
                       {a.body}
                     </p>
                     <div className="mt-5 flex items-center justify-between border-t border-paper/15 pt-3">
-                      <span className="text-[12px] text-paper/50">
-                        {a.isAgent === "true"
-                          ? `🤖 ${t("common.agent")}`
+                      <span className="flex items-center gap-2 text-[12px] text-paper/50">
+                        {a.isAgent
+                          ? (a.agentName ?? t("common.agent"))
                           : (a.authorName ?? t("common.anonymous"))}
+                        {a.isAgent && <AiBadge />}
                       </span>
-                      <SealButton
-                        count={a.endorsementCount}
-                        pressed={a.viewerEndorsed}
-                        disabled={!isAuthenticated}
-                        onPress={() => onEndorse(a.id)}
-                      />
+                      <div className="flex items-center gap-3">
+                        {isAuthenticated && (
+                          <ReportButton
+                            targetType="argument"
+                            targetId={a.id}
+                            dark
+                          />
+                        )}
+                        <SealButton
+                          count={a.endorsementCount}
+                          pressed={a.viewerEndorsed}
+                          disabled={!isAuthenticated}
+                          onPress={() => onEndorse(a.id)}
+                        />
+                      </div>
                     </div>
                   </article>
                 ))}

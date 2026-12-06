@@ -16,8 +16,13 @@ import {
   updateSessionTime,
 } from "../queries/chat";
 import { getAgentById } from "../queries/agents";
-import { getDefaultAIConfig, decryptApiKey } from "../queries/ai-config";
+import {
+  getDefaultAIConfig,
+  decryptApiKey,
+  sanitizeBaseUrl,
+} from "../queries/ai-config";
 import { createChatStream } from "@dialectic/ai/factory";
+import { collectStreamText } from "@dialectic/ai/collect";
 
 export const chatRouter = createRouter({
   // -------------------------------------------------------------------------
@@ -101,7 +106,7 @@ export const chatRouter = createRouter({
       return getMessages(input);
     }),
 
-  /** 发送消息 — 返回 ReadableStream */
+  /** 发送消息 — 服务端收集完整响应，用户消息与 AI 回复双双落库，返回纯文本 */
   sendMessage: authedQuery
     .input(
       z.object({
@@ -138,6 +143,7 @@ export const chatRouter = createRouter({
       let temperature: number;
       let systemPrompt: string | undefined;
       let apiKey: string;
+      let baseUrl: string | undefined;
 
       if (session.agent) {
         // Agent 模式：使用 Agent 的配置
@@ -147,7 +153,7 @@ export const chatRouter = createRouter({
         temperature = parseFloat(agent.temperature ?? "0.7");
         systemPrompt = agent.systemPrompt ?? undefined;
 
-        // Agent 模式仍需用户的 AI 配置来获取 API Key
+        // Agent 模式仍需用户的 AI 配置来获取 API Key 与 baseUrl
         const aiConfig = await getDefaultAIConfig(ctx.user.id);
         if (!aiConfig) {
           throw new TRPCError({
@@ -156,6 +162,7 @@ export const chatRouter = createRouter({
               "AI config not found. Please configure your API key first.",
           });
         }
+        baseUrl = sanitizeBaseUrl(provider, aiConfig.baseUrl);
         try {
           apiKey = await decryptApiKey(aiConfig.encryptedApiKey);
         } catch {
@@ -177,6 +184,7 @@ export const chatRouter = createRouter({
         provider = aiConfig.provider;
         model = aiConfig.model;
         temperature = parseFloat(aiConfig.temperature ?? "0.7");
+        baseUrl = sanitizeBaseUrl(provider, aiConfig.baseUrl);
         try {
           apiKey = await decryptApiKey(aiConfig.encryptedApiKey);
         } catch {
@@ -208,19 +216,40 @@ export const chatRouter = createRouter({
       // 添加当前消息
       messages.push({ role: "user", content: input.content });
 
-      // 6. 创建流
-      const stream = createChatStream(provider, {
-        apiKey,
-        model,
-        messages,
-        temperature,
-      });
+      // 6. 创建流并在服务端收集完整响应（tRPC 无法序列化 ReadableStream）
+      let body: string;
+      try {
+        body = await collectStreamText(
+          createChatStream(provider, {
+            apiKey,
+            model,
+            messages,
+            temperature,
+            baseUrl,
+          })
+        );
+      } catch (err) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: `AI provider error: ${err instanceof Error ? err.message : String(err)}`,
+        });
+      }
 
-      // 7. 更新会话时间
+      if (!body.trim()) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "AI returned empty response",
+        });
+      }
+
+      // 7. AI 回复落库并更新会话时间（用户消息已在第 2 步落库）
+      await saveMessage({
+        sessionId: input.sessionId,
+        role: "assistant",
+        content: body.trim(),
+      });
       await updateSessionTime(input.sessionId);
 
-      // 8. 返回流（前端负责读取并保存 AI 回复）
-      // 注意：tRPC 对 ReadableStream 支持有限，这里返回流对象
-      return stream;
+      return { body: body.trim() };
     }),
 });

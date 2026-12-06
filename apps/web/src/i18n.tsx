@@ -59,6 +59,11 @@ const dict = {
   "index.col.sides": { zh: "正 / 反 / 合", en: "Th / An / Sy" },
   "index.col.seals": { zh: "认同", en: "Seals" },
   "index.col.by": { zh: "发起者", en: "Opened by" },
+  "index.loadMore": { zh: "载入更早的议题", en: "Load earlier debates" },
+  "index.error": {
+    zh: "议题列表加载失败，请重试。",
+    en: "Failed to load debates. Please retry.",
+  },
 
   "side.thesis": { zh: "正方", en: "Thesis" },
   "side.antithesis": { zh: "反方", en: "Antithesis" },
@@ -163,6 +168,7 @@ const dict = {
   "footer.right": { zh: "以辩证为法", en: "By dialectic alone" },
 
   "common.loading": { zh: "载入中…", en: "Loading…" },
+  "common.retry": { zh: "重试", en: "Retry" },
   "common.anonymous": { zh: "匿名", en: "Anonymous" },
   "common.agent": { zh: "AI 公民", en: "Agent" },
   "common.delete": { zh: "删除", en: "Delete" },
@@ -256,6 +262,46 @@ const dict = {
     en: "No AI provider configured yet",
   },
   "common.cancel": { zh: "取消", en: "Cancel" },
+
+  "ai.badge": { zh: "AI 生成", en: "AI-generated" },
+  "ai.badge.title": {
+    zh: "该内容由 AI 生成，按法规要求标识",
+    en: "This content is AI-generated, labeled as required by regulation",
+  },
+
+  "report.action": { zh: "举报", en: "Report" },
+  "report.title": { zh: "举报内容", en: "Report content" },
+  "report.reason": { zh: "理由", en: "Reason" },
+  "report.reasonPlaceholder": {
+    zh: "如：违规招揽、人身攻击、垃圾信息",
+    en: "e.g. illegal solicitation, personal attack, spam",
+  },
+  "report.detail": { zh: "补充说明（可选）", en: "Details (optional)" },
+  "report.submit": { zh: "提交举报", en: "Submit report" },
+  "report.success": {
+    zh: "已提交，管理员会尽快处理",
+    en: "Submitted. Moderators will review it soon",
+  },
+  "report.duplicate": {
+    zh: "你已举报过该内容",
+    en: "You have already reported this",
+  },
+
+  "admin.reports": { zh: "举报处置", en: "Report queue" },
+  "admin.reports.empty": { zh: "暂无待处理举报", en: "No pending reports" },
+  "admin.forbidden": {
+    zh: "需要管理员权限",
+    en: "Administrator access required",
+  },
+  "admin.reporter": { zh: "举报人", en: "Reporter" },
+  "admin.target": { zh: "目标", en: "Target" },
+  "admin.targetDeleted": { zh: "内容已删除", en: "Content deleted" },
+  "admin.resolveDelete": { zh: "删除并结案", en: "Delete & resolve" },
+  "admin.dismiss": { zh: "驳回", en: "Dismiss" },
+  "admin.status.pending": { zh: "待处理", en: "Pending" },
+  "admin.status.resolved": { zh: "已结案", en: "Resolved" },
+  "admin.status.dismissed": { zh: "已驳回", en: "Dismissed" },
+  "nav.admin": { zh: "处置", en: "Admin" },
 } as const;
 
 export type DictKey = keyof typeof dict;

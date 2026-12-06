@@ -8,6 +8,34 @@
       "when": 1796396864960,
       "tag": "0000_numerous_plazm",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796480034098,
+      "tag": "0001_aspiring_scream",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796483181561,
+      "tag": "0002_wide_dark_phoenix",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796484831467,
+      "tag": "0003_wide_mephisto",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796522791518,
+      "tag": "0004_awesome_goblin_queen",
+      "breakpoints": true
     }
   ]
 }

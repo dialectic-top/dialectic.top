@@ -7,6 +7,7 @@ import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { authedQuery, createRouter } from "../middleware";
 import { createChatStream } from "@dialectic/ai/factory";
+import { collectStreamText } from "@dialectic/ai/collect";
 import {
   getAIConfig,
   getDefaultAIConfig,
@@ -14,6 +15,8 @@ import {
   createAIConfig,
   deleteAIConfig,
   decryptApiKey,
+  sanitizeBaseUrl,
+  isOllamaBaseUrlAllowed,
 } from "../queries/ai-config";
 
 export const aiRouter = createRouter({
@@ -41,6 +44,23 @@ export const aiRouter = createRouter({
       })
     )
     .mutation(async ({ ctx, input }) => {
+      // baseUrl 仅 Ollama 允许（云端 Provider 覆盖 baseUrl 会把 API Key
+      // 发往任意域名）；Ollama 地址须为 http/https 且非云元数据端点
+      if (input.baseUrl) {
+        if (input.provider !== "ollama") {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "baseUrl is only supported for the ollama provider",
+          });
+        }
+        if (!isOllamaBaseUrlAllowed(input.baseUrl)) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message:
+              "Invalid baseUrl: must be http(s) and not a metadata endpoint",
+          });
+        }
+      }
       await createAIConfig({
         userId: ctx.user.id,
         ...input,
@@ -56,7 +76,7 @@ export const aiRouter = createRouter({
       return { success: true };
     }),
 
-  /** AI 对话 — 返回 ReadableStream */
+  /** AI 对话 — 服务端收集完整响应，返回纯文本 */
   chat: authedQuery
     .input(
       z.object({
@@ -93,15 +113,25 @@ export const aiRouter = createRouter({
         });
       }
 
-      // 创建流
-      const stream = createChatStream(config.provider, {
-        apiKey,
-        model: config.model,
-        messages: input.messages,
-        temperature: parseFloat(config.temperature ?? "0.7"),
-        baseUrl: config.baseUrl ?? undefined,
-      });
+      // 创建流并收集完整响应（tRPC 无法序列化 ReadableStream）
+      let body: string;
+      try {
+        body = await collectStreamText(
+          createChatStream(config.provider, {
+            apiKey,
+            model: config.model,
+            messages: input.messages,
+            temperature: parseFloat(config.temperature ?? "0.7"),
+            baseUrl: sanitizeBaseUrl(config.provider, config.baseUrl),
+          })
+        );
+      } catch (err) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: `AI provider error: ${err instanceof Error ? err.message : String(err)}`,
+        });
+      }
 
-      return stream;
+      return { body: body.trim() };
     }),
 });

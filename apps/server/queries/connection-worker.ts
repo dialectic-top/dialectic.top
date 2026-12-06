@@ -5,26 +5,17 @@
  *
  * Workers 无 TCP，经 Neon serverless driver 的 HTTP 通道访问 PostgreSQL
  * （任何兼容 neon-http 协议的 PG 端点均可，如 Neon / 自建 neon-proxy）。
- * neon-http 每查询一次 HTTP 往返、不支持交互式事务——当前代码无事务使用。
+ * neon-http 每查询一次 HTTP 往返、不支持交互式事务——多步写入须合并为
+ * 单条 SQL（CTE），参见 queries/credits.ts。
  * Schema 与迁移在部署期经 drizzle-kit push 应用，本模块不做运行时 DDL。
  */
-import { drizzle } from "drizzle-orm/neon-http";
-import * as schema from "@dialectic/db/schema";
-import * as relations from "@dialectic/db/relations";
+import { drizzle, type NeonHttpDatabase } from "drizzle-orm/neon-http";
 import { env } from "../lib/env";
+import { fullSchema, type Db } from "./db";
 
-const fullSchema = { ...schema, ...relations };
+let instance: NeonHttpDatabase<typeof fullSchema> | undefined;
 
-// Call sites are typed against ./connection (the Node module), which esbuild
-// redirects here only at bundle time; keep this factory loosely typed.
-type DrizzleFactory = (
-  client: string,
-  config: { schema: typeof fullSchema }
-) => unknown;
-
-let instance: unknown;
-
-export function getDb(): ReturnType<DrizzleFactory> {
+export function getDb(): Db {
   if (!instance) {
     const url = env.databaseUrl;
     if (!url) {

@@ -75,7 +75,9 @@ dialectic.top
 
 ## 备注
 
-- `deploy/deploy.py` 中的 D1 建库/初始化步骤已随 PostgreSQL 迁移过时
-  （资产上传与域名挂载部分仍可用），下次部署前需按 Neon 端点改写。
+- ~~`deploy/deploy.py`~~ **已删除（2026-12-06）**：其 D1 建库/初始化与
+  `DATABASE_URL=d1://local` 绑定属 SQLite 时代的配置，与现行
+  PostgreSQL + Neon HTTP 架构不符。**GitHub Actions 是唯一自动部署路径**
+  （见上），一次性手动部署用「手动部署（wrangler）」一节。
 - Node 自部署（`pnpm start`）：`.env` 填 `DATABASE_URL=postgres://...` 即可，
   首次启动自动执行迁移；留空则落 PGlite（仅适合本地体验）。

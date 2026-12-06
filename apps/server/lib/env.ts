@@ -1,18 +1,17 @@
 /**
  * Runtime-agnostic environment access.
  *
- * - Node (dev server / platform runtime): values come from `process.env`,
- *   with `.env` loaded by the Node entry point (see api/node-boot.ts).
+ * - Node (dev server / platform runtime): values come from `process.env`;
+ *   `.env` 由 Node 入口在启动时加载（见 boot.ts 的 Node-only 块）。
  * - Cloudflare Workers: `process` does not exist; the worker entry calls
  *   `setRuntimeEnv(bindings)` at the start of every request, and getters
  *   below read from those bindings first.
  *
  * Getters (instead of eager constants) keep module evaluation side-effect
  * free, so importing modules never crashes at Worker startup before the
- * bindings have been installed.
+ * bindings have been installed. 本模块自身不 import dotenv——那是 Node-only
+ * 的副作用，会在 Workers 打包时引入 fs。
  */
-import "dotenv/config";
-
 type RuntimeEnv = Record<string, unknown>;
 
 let runtimeEnv: RuntimeEnv | null = null;
@@ -76,6 +75,10 @@ export const env = {
   },
   get githubClientId() {
     return read("GITHUB_CLIENT_ID") ?? "";
+  },
+  /** 部署在可信反向代理之后时置 "true"，限流才采信 x-forwarded-for */
+  get trustedProxy() {
+    return read("TRUSTED_PROXY") === "true";
   },
   get githubClientSecret() {
     return read("GITHUB_CLIENT_SECRET") ?? "";

@@ -1,0 +1,1 @@
+CREATE INDEX "debate_arguments_topic_id_idx" ON "debate_arguments" USING btree ("topicId");

@@ -4,7 +4,7 @@
  * 使用 Web Crypto API (AES-GCM) 加密存储用户 API Key
  * 所有运行时原生支持：Node.js 18+ / Workers / Deno / Bun
  */
-import { eq, and } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
 import { schema } from "../queries/active";
 import { getDb } from "../queries/connection";
 import { env } from "../lib/env";
@@ -83,6 +83,43 @@ export async function decryptApiKey(
 }
 
 // ---------------------------------------------------------------------------
+// baseUrl 安全策略
+// ---------------------------------------------------------------------------
+
+/**
+ * baseUrl 白名单：仅 Ollama（本地/自托管推理）允许自定义地址。
+ * deepseek/openai 等云端 Provider 的请求会携带
+ * `Authorization: Bearer <key>`——允许覆盖 baseUrl 等于把用户 API Key
+ * 发往任意域名（Key 外泄）。读取侧统一经此函数过滤，兼容库中存量脏数据。
+ */
+export function sanitizeBaseUrl(
+  provider: string,
+  baseUrl?: string | null
+): string | undefined {
+  if (provider !== "ollama") return undefined;
+  return baseUrl ?? undefined;
+}
+
+// 云厂商元数据端点（SSRF 高危目标）。localhost/私网地址刻意放行——
+// Ollama 默认就是 http://localhost:11434，自托管是正当用途。
+const BLOCKED_HOSTNAMES = new Set([
+  "169.254.169.254",
+  "metadata.google.internal",
+]);
+
+/** Ollama 自定义地址校验：仅 http/https，禁云元数据端点 */
+export function isOllamaBaseUrlAllowed(baseUrl: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(baseUrl);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") return false;
+  return !BLOCKED_HOSTNAMES.has(url.hostname.toLowerCase());
+}
+
+// ---------------------------------------------------------------------------
 // CRUD
 // ---------------------------------------------------------------------------
 
@@ -99,7 +136,7 @@ export async function getDefaultAIConfig(userId: number) {
   const rows = await getDb()
     .select()
     .from(aiConfigs)
-    .where(and(eq(aiConfigs.userId, userId), eq(aiConfigs.isDefault, "true")))
+    .where(and(eq(aiConfigs.userId, userId), eq(aiConfigs.isDefault, true)))
     .limit(1);
   return rows.at(0);
 }
@@ -120,15 +157,24 @@ export async function createAIConfig(data: {
 }) {
   const encryptedApiKey = await encryptApiKey(data.apiKey);
 
-  // 如果设为默认，先取消其他默认
   if (data.isDefault) {
-    await getDb()
-      .update(aiConfigs)
-      .set({ isDefault: "false" })
-      .where(eq(aiConfigs.userId, data.userId));
+    // 单条 CTE 原子完成「清旧默认 + 插新默认」：neon-http 不支持交互式
+    // 事务，两条独立语句并发执行会产生双默认。
+    return getDb().execute(sql`
+      WITH cleared AS (
+        UPDATE ai_configs SET "isDefault" = false, "updatedAt" = now()
+        WHERE "userId" = ${data.userId} AND "isDefault" = true
+      )
+      INSERT INTO ai_configs ("userId", "provider", "encryptedApiKey", "model",
+                              "temperature", "systemPrompt", "baseUrl", "isDefault")
+      VALUES (${data.userId}, ${data.provider}, ${encryptedApiKey}, ${data.model},
+              ${data.temperature ?? "0.7"}, ${data.systemPrompt ?? null},
+              ${sanitizeBaseUrl(data.provider, data.baseUrl) ?? null}, true)
+      RETURNING id
+    `);
   }
 
-  const result = await getDb()
+  return getDb()
     .insert(aiConfigs)
     .values({
       userId: data.userId,
@@ -137,11 +183,9 @@ export async function createAIConfig(data: {
       model: data.model,
       temperature: data.temperature ?? "0.7",
       systemPrompt: data.systemPrompt,
-      baseUrl: data.baseUrl,
-      isDefault: data.isDefault ? "true" : "false",
+      baseUrl: sanitizeBaseUrl(data.provider, data.baseUrl),
+      isDefault: false,
     });
-
-  return result;
 }
 
 export async function deleteAIConfig(userId: number, configId: number) {

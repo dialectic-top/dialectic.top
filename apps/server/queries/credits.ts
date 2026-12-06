@@ -4,34 +4,62 @@
 import { eq, desc, sql } from "drizzle-orm";
 import { schema } from "./active";
 import { getDb } from "./connection";
+import { rowsOf } from "./db";
 
 const { users, creditTransactions } = schema;
 
 // ---------------------------------------------------------------------------
 // 积分操作
+//
+// neon-http（Workers）不支持交互式事务，因此「改余额 + 记流水」合并为单条
+// CTE 语句——单语句在 PostgreSQL 中天然原子，且只花一次 HTTP 往返。
 // ---------------------------------------------------------------------------
 
 export async function addCredits(data: {
   userId: number;
   amount: number;
   reason: string;
-}) {
-  const db = getDb();
+}): Promise<boolean> {
+  const result = await getDb().execute(sql`
+    WITH updated AS (
+      UPDATE ${users}
+      SET "credits" = "credits" + ${data.amount}
+      WHERE "id" = ${data.userId}
+      RETURNING "id"
+    )
+    INSERT INTO ${creditTransactions} ("userId", "amount", "reason")
+    SELECT ${data.userId}, ${data.amount}, ${data.reason}
+    FROM updated
+    RETURNING "id"
+  `);
+  // 用户不存在时 CTE 为空，不会写入交易记录
+  return rowsOf(result).length > 0;
+}
 
-  // 记录交易
-  await db.insert(creditTransactions).values({
-    userId: data.userId,
-    amount: data.amount,
-    reason: data.reason,
-  });
-
-  // 更新用户积分
-  await db
-    .update(users)
-    .set({
-      credits: sql`${users.credits} + ${data.amount}`,
-    })
-    .where(eq(users.id, data.userId));
+/**
+ * 扣减积分：余额不足时整语句不生效（条件更新），返回 false。
+ * 并发安全——credits >= amount 的检查与扣减在同一语句内完成。
+ */
+export async function spendCredits(data: {
+  userId: number;
+  amount: number;
+  reason: string;
+}): Promise<boolean> {
+  if (data.amount <= 0) return false;
+  const result = await getDb().execute(sql`
+    WITH updated AS (
+      UPDATE ${users}
+      SET "credits" = "credits" - ${data.amount}
+      WHERE "id" = ${data.userId}
+        AND "credits" >= ${data.amount}
+      RETURNING "id"
+    )
+    INSERT INTO ${creditTransactions} ("userId", "amount", "reason")
+    SELECT ${data.userId}, ${-data.amount}, ${data.reason}
+    FROM updated
+    RETURNING "id"
+  `);
+  return rowsOf(result).length > 0;
 }
 
 export async function getUserCredits(userId: number) {

@@ -69,7 +69,11 @@ export default function Home() {
   const { t, lang } = useI18n();
   useHashScroll();
   const stats = trpc.debate.stats.useQuery();
-  const list = trpc.debate.list.useQuery();
+  const list = trpc.debate.list.useInfiniteQuery(
+    { limit: 20 },
+    { getNextPageParam: lastPage => lastPage.nextCursor }
+  );
+  const topics = list.data?.pages.flatMap(p => p.items) ?? [];
 
   const fmtDate = (d: Date) =>
     new Date(d).toLocaleDateString(lang === "zh" ? "zh-CN" : "en-US", {
@@ -192,7 +196,20 @@ export default function Home() {
           </div>
         )}
 
-        {!list.isLoading && (list.data?.length ?? 0) === 0 && (
+        {list.isError && (
+          <div role="alert" className="hairline-b py-16 text-center">
+            <p className="text-[13px] text-seal">{t("index.error")}</p>
+            <button
+              type="button"
+              onClick={() => list.refetch()}
+              className="mt-4 inline-block border border-ink px-5 py-2 text-[12px] font-semibold uppercase tracking-[0.16em] hover:border-seal hover:text-seal"
+            >
+              {t("common.retry")}
+            </button>
+          </div>
+        )}
+
+        {!list.isLoading && !list.isError && topics.length === 0 && (
           <div className="hairline-b py-16 text-center">
             <p className="font-serif text-lg text-ink-2">{t("index.empty")}</p>
             <Link
@@ -205,7 +222,7 @@ export default function Home() {
         )}
 
         <ol>
-          {list.data?.map(topic => (
+          {topics.map(topic => (
             <li key={topic.id} className="hairline-b">
               <Link
                 to={`/topic/${topic.id}`}
@@ -240,6 +257,21 @@ export default function Home() {
             </li>
           ))}
         </ol>
+
+        {list.hasNextPage && (
+          <div className="pt-8 text-center">
+            <button
+              type="button"
+              onClick={() => list.fetchNextPage()}
+              disabled={list.isFetchingNextPage}
+              className="border border-ink px-6 py-2.5 text-[12px] font-semibold uppercase tracking-[0.16em] transition-colors hover:border-seal hover:text-seal disabled:opacity-40"
+            >
+              {list.isFetchingNextPage
+                ? t("common.loading")
+                : t("index.loadMore")}
+            </button>
+          </div>
+        )}
       </section>
 
       {/* ── Manifesto (ink band) ─────────────────────────────── */}

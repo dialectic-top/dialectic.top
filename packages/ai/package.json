@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     "./types": "./types.ts",
-    "./factory": "./factory.ts"
+    "./factory": "./factory.ts",
+    "./collect": "./collect.ts"
   }
 }

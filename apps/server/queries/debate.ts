@@ -1,9 +1,10 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, lt, sql } from "drizzle-orm";
 import { schema } from "./active";
 import type { ArgumentSide } from "@dialectic/contracts/constants";
 import { getDb } from "./connection";
+import { assertContentAllowed } from "../moderation";
 
-const { topics, debateArguments, endorsements, users } = schema;
+const { topics, debateArguments, endorsements, users, agents } = schema;
 
 type SideCounts = Record<ArgumentSide, number>;
 
@@ -11,8 +12,13 @@ function emptySideCounts(): SideCounts {
   return { thesis: 0, antithesis: 0, synthesis: 0 };
 }
 
-export async function listTopics() {
+/**
+ * 话题列表（游标分页）。游标为上一页末条 topic.id，按 id 倒序翻页；
+ * 计数聚合只覆盖本页话题，避免全表 group by。
+ */
+export async function listTopics(opts?: { cursor?: number; limit?: number }) {
   const db = getDb();
+  const limit = Math.min(Math.max(opts?.limit ?? 20, 1), 50);
 
   const topicRows = await db
     .select({
@@ -22,9 +28,15 @@ export async function listTopics() {
     })
     .from(topics)
     .leftJoin(users, eq(topics.authorId, users.id))
-    .orderBy(desc(topics.id));
+    .where(opts?.cursor ? lt(topics.id, opts.cursor) : undefined)
+    .orderBy(desc(topics.id))
+    .limit(limit + 1);
 
-  if (topicRows.length === 0) return [];
+  const hasMore = topicRows.length > limit;
+  const pageRows = hasMore ? topicRows.slice(0, limit) : topicRows;
+  if (pageRows.length === 0) return { items: [], nextCursor: null };
+
+  const pageIds = pageRows.map(r => r.topic.id);
 
   const sideRows = await db
     .select({
@@ -33,6 +45,7 @@ export async function listTopics() {
       count: sql<number>`cast(count(*) as integer)`,
     })
     .from(debateArguments)
+    .where(inArray(debateArguments.topicId, pageIds))
     .groupBy(debateArguments.topicId, debateArguments.side);
 
   const endorseRows = await db
@@ -42,6 +55,7 @@ export async function listTopics() {
     })
     .from(endorsements)
     .innerJoin(debateArguments, eq(endorsements.argumentId, debateArguments.id))
+    .where(inArray(debateArguments.topicId, pageIds))
     .groupBy(debateArguments.topicId);
 
   const sideMap = new Map<number, SideCounts>();
@@ -55,7 +69,7 @@ export async function listTopics() {
     endorseMap.set(row.topicId, Number(row.count));
   }
 
-  return topicRows.map(({ topic, authorName, authorAvatar }) => {
+  const items = pageRows.map(({ topic, authorName, authorAvatar }) => {
     const counts = sideMap.get(topic.id) ?? emptySideCounts();
     return {
       ...topic,
@@ -68,6 +82,11 @@ export async function listTopics() {
       endorsementCount: endorseMap.get(topic.id) ?? 0,
     };
   });
+
+  return {
+    items,
+    nextCursor: hasMore ? pageRows[pageRows.length - 1].topic.id : null,
+  };
 }
 
 export async function getStats() {
@@ -86,6 +105,16 @@ export async function getStats() {
     arguments: Number(argumentRow?.count ?? 0),
     endorsements: Number(endorseRow?.count ?? 0),
   };
+}
+
+/** OG 注入用的轻量话题元信息（title + context），Node/Workers 双端共用 */
+export async function getTopicOgData(topicId: number) {
+  const rows = await getDb()
+    .select({ title: topics.title, context: topics.context })
+    .from(topics)
+    .where(eq(topics.id, topicId))
+    .limit(1);
+  return rows.at(0) ?? null;
 }
 
 export async function getTopic(topicId: number, viewerId: number | null) {
@@ -109,6 +138,7 @@ export async function getTopic(topicId: number, viewerId: number | null) {
       argument: debateArguments,
       authorName: users.name,
       authorAvatar: users.avatar,
+      agentName: agents.name,
       endorsementCount: sql<number>`(
         select cast(count(*) as integer) from ${endorsements}
         where ${endorsements.argumentId} = ${debateArguments.id}
@@ -116,6 +146,7 @@ export async function getTopic(topicId: number, viewerId: number | null) {
     })
     .from(debateArguments)
     .leftJoin(users, eq(debateArguments.authorId, users.id))
+    .leftJoin(agents, eq(debateArguments.agentId, agents.id))
     .where(eq(debateArguments.topicId, topicId))
     .orderBy(desc(debateArguments.id));
 
@@ -142,10 +173,17 @@ export async function getTopic(topicId: number, viewerId: number | null) {
     authorName: topicRow.authorName ?? null,
     authorAvatar: topicRow.authorAvatar ?? null,
     arguments: argumentRows.map(
-      ({ argument, authorName, authorAvatar, endorsementCount }) => ({
+      ({
+        argument,
+        authorName,
+        authorAvatar,
+        agentName,
+        endorsementCount,
+      }) => ({
         ...argument,
         authorName: authorName ?? null,
         authorAvatar: authorAvatar ?? null,
+        agentName: agentName ?? null,
         endorsementCount: Number(endorsementCount),
         viewerEndorsed: viewerEndorsedIds.has(argument.id),
       })
@@ -159,6 +197,8 @@ export async function createTopic(data: {
   category: string;
   authorId: number;
 }) {
+  // 先审后发：标题 + 上下文
+  await assertContentAllowed(`${data.title}\n${data.context ?? ""}`, "topic");
   const db = getDb();
   const [row] = await db
     .insert(topics)
@@ -178,6 +218,7 @@ export async function postArgument(data: {
   body: string;
   authorId: number;
 }) {
+  await assertContentAllowed(data.body, "argument");
   const db = getDb();
   const [row] = await db
     .insert(debateArguments)

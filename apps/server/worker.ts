@@ -13,6 +13,8 @@
 import app from "./boot";
 import { setRuntimeEnv, getRuntimeBinding } from "./lib/env";
 import { getEmbeddedAsset } from "./embedded-assets";
+import { topicIdFromPath, topicOgMeta, injectOgTags } from "./lib/og";
+import { getTopicOgData } from "./queries/debate";
 
 interface AssetsBinding {
   fetch: (req: Request) => Promise<Response>;
@@ -60,6 +62,34 @@ function serveEmbedded(pathname: string): Response | null {
   });
 }
 
+/**
+ * SPA fallback 的 index.html 对 /topic/:id 注入 OpenGraph 标签
+ * （爬虫不执行 JS，og 必须服务端注入）。注入失败回退未注入的原文。
+ */
+async function withTopicOg(
+  request: Request,
+  response: Response
+): Promise<Response> {
+  const url = new URL(request.url);
+  const id = topicIdFromPath(url.pathname);
+  if (!id) return response;
+  const html = await response.text();
+  const headers = new Headers(response.headers);
+  headers.set("content-type", "text/html; charset=utf-8");
+  try {
+    const topic = await getTopicOgData(id);
+    if (topic) {
+      return new Response(
+        injectOgTags(html, topicOgMeta(topic, url.origin, id)),
+        { status: response.status, headers }
+      );
+    }
+  } catch {
+    // fall through: serve un-injected index.html
+  }
+  return new Response(html, { status: response.status, headers });
+}
+
 export default {
   async fetch(
     request: Request,
@@ -85,9 +115,10 @@ export default {
       );
       if (resp.status === 404 && request.method === "GET" && acceptsHtml) {
         // SPA fallback for client-side routes.
-        return assets.fetch(
+        const spa = await assets.fetch(
           new Request(new URL("/index.html", request.url), request)
         );
+        return withTopicOg(request, spa);
       }
       return resp;
     }
@@ -100,7 +131,7 @@ export default {
       (request.headers.get("accept") ?? "").includes("text/html")
     ) {
       const spa = serveEmbedded("/index.html");
-      if (spa) return spa;
+      if (spa) return withTopicOg(request, spa);
     }
     return new Response("Not Found", { status: 404 });
   },

@@ -12,7 +12,6 @@ import {
   createAgent,
   updateAgent,
   deleteAgent,
-  canCreateAgent,
   assignAgent,
   unassignAgent,
   listAssignments,
@@ -20,8 +19,14 @@ import {
   saveAgentArgument,
 } from "../queries/agents";
 import { getTopic } from "../queries/debate";
-import { getAIConfig, decryptApiKey } from "../queries/ai-config";
+import {
+  getAIConfig,
+  getDefaultAIConfig,
+  decryptApiKey,
+  sanitizeBaseUrl,
+} from "../queries/ai-config";
 import { createChatStream } from "@dialectic/ai/factory";
+import { collectStreamText } from "@dialectic/ai/collect";
 
 export const agentRouter = createRouter({
   // -------------------------------------------------------------------------
@@ -57,15 +62,6 @@ export const agentRouter = createRouter({
       })
     )
     .mutation(async ({ ctx, input }) => {
-      const canCreate = await canCreateAgent(ctx.user.id);
-      if (!canCreate) {
-        throw new TRPCError({
-          code: "FORBIDDEN",
-          message:
-            "Agent quota exceeded. Upgrade your plan to create more agents.",
-        });
-      }
-
       // 获取 AI 配置，提取 provider 和 model
       const aiConfig = await getAIConfig(ctx.user.id, input.aiConfigId);
       if (!aiConfig) {
@@ -75,7 +71,8 @@ export const agentRouter = createRouter({
         });
       }
 
-      await createAgent({
+      // 配额检查在 INSERT 内原子完成（见 queries/agents.createAgent）
+      const { created } = await createAgent({
         ownerId: ctx.user.id,
         aiConfigId: input.aiConfigId,
         name: input.name,
@@ -86,6 +83,13 @@ export const agentRouter = createRouter({
         systemPrompt: input.systemPrompt,
         isUndercover: input.isUndercover,
       });
+      if (!created) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message:
+            "Agent quota exceeded. Upgrade your plan to create more agents.",
+        });
+      }
 
       return { success: true };
     }),
@@ -194,10 +198,10 @@ export const agentRouter = createRouter({
         });
       }
 
-      // 4. 获取 AI 配置（Agent 绑定的配置或默认配置）
+      // 4. 获取 AI 配置（Agent 绑定的配置或用户的默认配置）
       const aiConfig = agent.aiConfigId
         ? await getAIConfig(ctx.user.id, agent.aiConfigId)
-        : await getAIConfig(ctx.user.id, ctx.user.id); // 回退到默认
+        : await getDefaultAIConfig(ctx.user.id);
       if (!aiConfig) {
         throw new TRPCError({
           code: "NOT_FOUND",
@@ -224,29 +228,26 @@ export const agentRouter = createRouter({
         input.context
       );
 
-      // 7. 调用 AI 生成论证（非流式，等完整响应）
-      const stream = createChatStream(aiConfig.provider, {
-        apiKey,
-        model: agent.model,
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: "请发表你的观点。" },
-        ],
-        temperature: parseFloat(agent.temperature ?? "0.7"),
-      });
-
-      // 8. 收集完整响应
-      const reader = stream.getReader();
-      let body = "";
-
+      // 7. 调用 AI 生成论证（服务端收集完整响应）
+      let body: string;
       try {
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          body += value.content;
-        }
-      } finally {
-        reader.releaseLock();
+        body = await collectStreamText(
+          createChatStream(aiConfig.provider, {
+            apiKey,
+            model: agent.model,
+            messages: [
+              { role: "system", content: systemPrompt },
+              { role: "user", content: "请发表你的观点。" },
+            ],
+            temperature: parseFloat(agent.temperature ?? "0.7"),
+            baseUrl: sanitizeBaseUrl(aiConfig.provider, aiConfig.baseUrl),
+          })
+        );
+      } catch (err) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: `AI provider error: ${err instanceof Error ? err.message : String(err)}`,
+        });
       }
 
       if (!body.trim()) {

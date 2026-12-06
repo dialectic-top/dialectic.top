@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { trpc } from "@/providers/trpc";
+import { safeRedirectPath } from "@/const";
 
 const inputCls =
   "w-full border border-line bg-paper px-3 py-2.5 text-[13px] text-ink placeholder:text-ink-3/60 focus:border-ink focus:outline-none";
@@ -24,7 +25,10 @@ export default function Login() {
 
   const onSuccess = async () => {
     await utils.invalidate();
-    navigate("/");
+    // 回跳到来时页面（仅站内路径），replace 避免返回键绕回登录页
+    navigate(safeRedirectPath(searchParams.get("redirect")), {
+      replace: true,
+    });
   };
   const onError = (err: { message?: string }) =>
     setFormError(err.message ?? "操作失败 / Failed");
@@ -114,6 +118,7 @@ export default function Login() {
             value={username}
             onChange={e => setUsername(e.target.value)}
             placeholder="用户名 Username（3–32 位字母/数字/_/-）"
+            aria-label="用户名 Username"
             autoComplete="username"
             required
             minLength={3}
@@ -125,6 +130,7 @@ export default function Login() {
               value={name}
               onChange={e => setName(e.target.value)}
               placeholder="显示名称 Display name（可选，默认为用户名）"
+              aria-label="显示名称 Display name"
               maxLength={64}
             />
           )}
@@ -138,6 +144,7 @@ export default function Login() {
                 ? "密码 Password（至少 8 位）"
                 : "密码 Password"
             }
+            aria-label="密码 Password"
             autoComplete={
               mode === "login" ? "current-password" : "new-password"
             }

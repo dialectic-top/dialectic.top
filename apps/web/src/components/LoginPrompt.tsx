@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { loginPathWithRedirect } from "@/const";
 import { useI18n } from "@/i18n";
 
 interface LoginPromptProps {
@@ -17,7 +18,7 @@ export function LoginPrompt({ message, className = "" }: LoginPromptProps) {
         {message ?? t("login.prompt")}
       </p>
       <Link
-        to="/login"
+        to={loginPathWithRedirect(window.location.pathname)}
         className="mt-3 inline-block bg-ink px-5 py-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-paper transition-colors hover:bg-seal"
       >
         {t("nav.login")}

@@ -1,7 +1,7 @@
 import { trpc } from "@/providers/trpc";
 import { useCallback, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router";
-import { LOGIN_PATH } from "@/const";
+import { LOGIN_PATH, loginPathWithRedirect } from "@/const";
 
 type UseAuthOptions = {
   redirectOnUnauthenticated?: boolean;
@@ -37,9 +37,14 @@ export function useAuth(options?: UseAuthOptions) {
 
   useEffect(() => {
     if (redirectOnUnauthenticated && !isLoading && !user) {
-      const currentPath = window.location.pathname;
-      if (currentPath !== redirectPath) {
-        navigate(redirectPath);
+      const currentPath = window.location.pathname + window.location.search;
+      if (window.location.pathname !== redirectPath) {
+        // 带上回跳参数，登录成功后返回原页面
+        navigate(
+          redirectPath === LOGIN_PATH
+            ? loginPathWithRedirect(currentPath)
+            : redirectPath
+        );
       }
     }
   }, [redirectOnUnauthenticated, isLoading, user, navigate, redirectPath]);

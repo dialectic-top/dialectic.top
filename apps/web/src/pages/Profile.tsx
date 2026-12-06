@@ -166,18 +166,17 @@ export default function Profile() {
                           model:
                             e.target.value === "openai"
                               ? "gpt-4o-mini"
-                              : e.target.value === "anthropic"
-                                ? "claude-3-sonnet"
-                                : e.target.value === "ollama"
-                                  ? "llama2"
-                                  : "deepseek-chat",
+                              : e.target.value === "ollama"
+                                ? "llama3.1"
+                                : "deepseek-chat",
                         })
                       }
                       className="mt-1 w-full border border-line bg-paper px-3 py-2 text-[13px]"
                     >
+                      {/* Anthropic 适配层未实现（packages/ai/providers/anthropic.ts），
+                          实现前不在下拉中提供；契约枚举保留 */}
                       <option value="deepseek">DeepSeek</option>
                       <option value="openai">OpenAI</option>
-                      <option value="anthropic">Anthropic</option>
                       <option value="ollama">Ollama</option>
                     </select>
                   </div>
@@ -264,7 +263,7 @@ export default function Profile() {
                     <span className="ml-2 text-[12px] text-ink-3">
                       {config.model}
                     </span>
-                    {config.isDefault === "true" && (
+                    {config.isDefault && (
                       <span className="ml-2 border border-seal px-1.5 py-0.5 text-[11px] text-seal">
                         {t("profile.default")}
                       </span>

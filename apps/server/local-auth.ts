@@ -20,6 +20,7 @@ import { getSessionCookieOptions } from "./lib/cookies";
 import { Session } from "@dialectic/contracts/constants";
 import { signSessionToken } from "./auth";
 import { findUserByUnionId, upsertUser } from "./queries/users";
+import { assertContentAllowed } from "./moderation";
 
 // ---------------------------------------------------------------------------
 // Password hashing (PBKDF2-SHA256, Web Crypto)
@@ -115,6 +116,7 @@ export async function registerLocal(
   if (await findUserByUnionId(unionId)) {
     throw new Error("用户名已被占用 / Username is already taken");
   }
+  await assertContentAllowed(username, "username");
   const passwordHash = await hashPassword(password);
   await upsertUser({
     unionId,

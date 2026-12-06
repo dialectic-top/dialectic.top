@@ -159,11 +159,11 @@ export default function Agents() {
                         id: number;
                         provider: string;
                         model: string;
-                        isDefault: string;
+                        isDefault: boolean;
                       }) => (
                         <option key={config.id} value={config.id}>
                           {config.provider} - {config.model}
-                          {config.isDefault === "true" ? " (默认)" : ""}
+                          {config.isDefault ? " (默认)" : ""}
                         </option>
                       )
                     )}
@@ -311,7 +311,8 @@ export default function Agents() {
                 <span className="border border-line px-2 py-0.5">
                   T={agent.temperature}
                 </span>
-                {agent.isUndercover === "true" && (
+                {/* 卧底模式仅限好友私房场景，公域（广场议题/竞技场）一律显式挂牌 AiBadge，不启用 */}
+                {agent.isUndercover && (
                   <span className="border border-seal px-2 py-0.5 text-seal">
                     {t("agents.undercover")}
                   </span>

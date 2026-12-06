@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # 发布门禁：以下全部通过才允许合并 / 部署（deploy.yml 的 verify job 同款）。
+  # pnpm 版本由根 package.json 的 packageManager 字段固定，
+  # pnpm/action-setup 自动对齐，无需在此声明版本。
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm build:worker
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # runner 自带系统库，--with-deps 兜底（scripts/e2e-browser-deps.sh 仅供无 sudo 的本地/WSL）
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm e2e

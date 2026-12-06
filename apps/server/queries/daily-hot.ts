@@ -1,11 +1,24 @@
 /**
  * 每日热点生成
  */
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { schema } from "../queries/active";
 import { getDb } from "../queries/connection";
+import type { Db } from "./db";
 
-const { topics } = schema;
+const { topics, users } = schema;
+
+const SYSTEM_UNION_ID = "system-daily-hot";
+
+/** topics.authorId 有外键约束，系统话题挂在一个确保存在的系统账号下 */
+async function ensureSystemUser(db: Db): Promise<number> {
+  const [row] = await db
+    .insert(users)
+    .values({ unionId: SYSTEM_UNION_ID, name: "每日热点" })
+    .onConflictDoUpdate({ target: users.unionId, set: { name: "每日热点" } })
+    .returning({ id: users.id });
+  return Number(row.id);
+}
 
 // 热点话题模板
 const HOT_TEMPLATES = [
@@ -59,7 +72,7 @@ const HOT_TEMPLATES = [
 export async function generateDailyHot() {
   const db = getDb();
 
-  // 检查今天是否已生成热点
+  // 检查今天是否已生成热点（取最新一条系统话题）
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
@@ -67,7 +80,7 @@ export async function generateDailyHot() {
     .select()
     .from(topics)
     .where(eq(topics.sourceType, "system"))
-    .orderBy(topics.createdAt)
+    .orderBy(desc(topics.createdAt))
     .limit(1);
 
   const lastHot = existing.at(0);
@@ -84,7 +97,7 @@ export async function generateDailyHot() {
     title: template.title,
     context: template.context,
     category: template.category,
-    authorId: 1, // 系统用户
+    authorId: await ensureSystemUser(db),
     sourceType: "system",
     status: "open",
   });
@@ -104,7 +117,7 @@ export async function getDailyHot() {
     .select()
     .from(topics)
     .where(eq(topics.sourceType, "system"))
-    .orderBy(topics.createdAt)
+    .orderBy(desc(topics.createdAt))
     .limit(1);
 
   return rows.at(0);

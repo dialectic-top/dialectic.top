@@ -3,9 +3,11 @@
  *
  * Agent CRUD、派遣、配额检查
  */
-import { eq, and, count } from "drizzle-orm";
+import { eq, and, count, sql } from "drizzle-orm";
 import { schema } from "./active";
 import { getDb } from "./connection";
+import { rowsOf } from "./db";
+import { assertContentAllowed } from "../moderation";
 
 const { agents, agentAssignments, users, debateArguments } = schema;
 
@@ -39,6 +41,11 @@ export async function getAgentById(id: number) {
   return rows.at(0);
 }
 
+/**
+ * 创建 Agent（配额原子检查）。INSERT ... SELECT ... WHERE 把「当前数量 <
+ * 配额」的判断并入单条语句——neon-http 不支持交互式事务，先查后写在并发
+ * 下会双双越过配额。created=false 表示配额已满、未插入。
+ */
 export async function createAgent(data: {
   ownerId: number;
   aiConfigId?: number;
@@ -49,21 +56,20 @@ export async function createAgent(data: {
   temperature?: number;
   systemPrompt?: string;
   isUndercover?: boolean;
-}) {
-  const result = await getDb()
-    .insert(agents)
-    .values({
-      ownerId: data.ownerId,
-      aiConfigId: data.aiConfigId,
-      name: data.name,
-      persona: data.persona,
-      modelProvider: data.modelProvider,
-      model: data.model,
-      temperature: data.temperature?.toString() ?? "0.7",
-      systemPrompt: data.systemPrompt,
-      isUndercover: data.isUndercover ? "true" : "false",
-    });
-  return result;
+}): Promise<{ created: boolean }> {
+  const result = await getDb().execute(sql`
+    INSERT INTO agents ("ownerId", "aiConfigId", "name", "persona",
+                        "modelProvider", "model", "temperature",
+                        "systemPrompt", "isUndercover")
+    SELECT ${data.ownerId}, ${data.aiConfigId ?? null}, ${data.name},
+           ${data.persona ?? null}, ${data.modelProvider}, ${data.model},
+           ${data.temperature?.toString() ?? "0.7"},
+           ${data.systemPrompt ?? null}, ${data.isUndercover ?? false}
+    WHERE (SELECT count(*) FROM agents WHERE "ownerId" = ${data.ownerId})
+        < (SELECT "freeAgentQuota" FROM users WHERE id = ${data.ownerId})
+    RETURNING id
+  `);
+  return { created: rowsOf(result).length > 0 };
 }
 
 export async function updateAgent(
@@ -88,9 +94,8 @@ export async function updateAgent(
   if (data.systemPrompt !== undefined)
     updateData.systemPrompt = data.systemPrompt;
   if (data.isUndercover !== undefined)
-    updateData.isUndercover = data.isUndercover ? "true" : "false";
-  if (data.isActive !== undefined)
-    updateData.isActive = data.isActive ? "true" : "false";
+    updateData.isUndercover = data.isUndercover;
+  if (data.isActive !== undefined) updateData.isActive = data.isActive;
 
   await getDb()
     .update(agents)
@@ -212,6 +217,8 @@ export async function saveAgentArgument(data: {
   authorId: number;
   agentId: number;
 }) {
+  // AI 生成内容与 UGC 同标准过审
+  await assertContentAllowed(data.body, "agent_argument");
   const result = await getDb()
     .insert(debateArguments)
     .values({
@@ -219,7 +226,7 @@ export async function saveAgentArgument(data: {
       side: data.side as "thesis" | "antithesis" | "synthesis",
       body: data.body,
       authorId: data.authorId,
-      isAgent: "true",
+      isAgent: true,
       agentId: data.agentId,
     });
   return result;

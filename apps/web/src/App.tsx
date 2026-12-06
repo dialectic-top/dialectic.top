@@ -1,29 +1,44 @@
+import { lazy, Suspense } from "react";
 import { Routes, Route } from "react-router";
 import { I18nProvider } from "./i18n";
 import Home from "./pages/Home";
-import TopicDetail from "./pages/TopicDetail";
-import NewTopic from "./pages/NewTopic";
 import Login from "./pages/Login";
-import Agents from "./pages/Agents";
-import Chat from "./pages/Chat";
-import Friends from "./pages/Friends";
-import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
+
+// 次级页面按需加载，减小首屏包体
+const TopicDetail = lazy(() => import("./pages/TopicDetail"));
+const NewTopic = lazy(() => import("./pages/NewTopic"));
+const Agents = lazy(() => import("./pages/Agents"));
+const Chat = lazy(() => import("./pages/Chat"));
+const Friends = lazy(() => import("./pages/Friends"));
+const Profile = lazy(() => import("./pages/Profile"));
+const AdminReports = lazy(() => import("./pages/AdminReports"));
+
+function PageFallback() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-paper text-[13px] text-ink-3">
+      载入中… / Loading…
+    </div>
+  );
+}
 
 export default function App() {
   return (
     <I18nProvider>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/topic/:id" element={<TopicDetail />} />
-        <Route path="/new" element={<NewTopic />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/agents" element={<Agents />} />
-        <Route path="/chat" element={<Chat />} />
-        <Route path="/friends" element={<Friends />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="*" element={<NotFound />} />
-      </Routes>
+      <Suspense fallback={<PageFallback />}>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/topic/:id" element={<TopicDetail />} />
+          <Route path="/new" element={<NewTopic />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/agents" element={<Agents />} />
+          <Route path="/chat" element={<Chat />} />
+          <Route path="/friends" element={<Friends />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/admin/reports" element={<AdminReports />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Suspense>
     </I18nProvider>
   );
 }

@@ -6,7 +6,16 @@ import * as debate from "./queries/debate";
 export const debateRouter = createRouter({
   stats: publicQuery.query(() => debate.getStats()),
 
-  list: publicQuery.query(() => debate.listTopics()),
+  list: publicQuery
+    .input(
+      z
+        .object({
+          cursor: z.number().int().positive().optional(),
+          limit: z.number().int().min(1).max(50).optional(),
+        })
+        .optional()
+    )
+    .query(({ input }) => debate.listTopics(input)),
 
   get: publicQuery
     .input(z.object({ id: z.number().int().positive() }))

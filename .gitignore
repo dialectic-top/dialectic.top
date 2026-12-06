@@ -29,6 +29,10 @@ dist-ssr
 # Database（本地 PGlite 数据目录；迁移文件需入库供运行时 migrate）
 *.db
 .pglite-data/
+.pglite-e2e/
+# Playwright
+test-results/
+playwright-report/
 # TypeScript cache
 *.tsbuildinfo
 # Build outputs

@@ -7,6 +7,8 @@ import { inviteRouter } from "./routers/invite-router";
 import { chatRouter } from "./routers/chat-router";
 import { friendRouter } from "./routers/friend-router";
 import { userRouter } from "./routers/user-router";
+import { reportRouter } from "./routers/report-router";
+import { adminRouter } from "./routers/admin-router";
 import { createRouter, publicQuery } from "./middleware";
 
 export const appRouter = createRouter({
@@ -20,6 +22,8 @@ export const appRouter = createRouter({
   chat: chatRouter,
   friend: friendRouter,
   user: userRouter,
+  report: reportRouter,
+  admin: adminRouter,
 });
 
 export type AppRouter = typeof appRouter;

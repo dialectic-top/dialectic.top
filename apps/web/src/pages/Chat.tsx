@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Link } from "react-router";
+import { AiBadge } from "@/components/AiBadge";
 import { SiteNav } from "@/components/SiteNav";
 import { useAuth } from "@/hooks/useAuth";
 import { useI18n } from "@/i18n";
@@ -24,7 +25,6 @@ export default function Chat() {
   const [messages, setMessages] = useState<{ role: string; content: string }[]>(
     []
   );
-  const [streaming, setStreaming] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const activeSession = sessionsQuery.data?.find(
@@ -49,78 +49,34 @@ export default function Chat() {
     }
   }
 
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, streaming]);
-
-  const handleSend = async () => {
-    if (!input.trim() || !activeSessionId || streaming) return;
-
-    const userContent = input.trim();
-    setInput("");
-    setMessages(prev => [...prev, { role: "user", content: userContent }]);
-    setStreaming(true);
-
-    try {
-      const response = await fetch(`/api/trpc/chat.sendMessage`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          sessionId: activeSessionId,
-          content: userContent,
-        }),
-      });
-
-      if (!response.ok || !response.body) {
-        throw new Error("Failed to get response");
-      }
-
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let aiContent = "";
-
-      setMessages(prev => [...prev, { role: "assistant", content: "" }]);
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        const text = decoder.decode(value, { stream: true });
-        // 解析 SSE 格式的流数据
-        const lines = text.split("\n");
-        for (const line of lines) {
-          if (line.startsWith("data: ")) {
-            try {
-              const data = JSON.parse(line.slice(6));
-              if (data.content) {
-                aiContent += data.content;
-                setMessages(prev => {
-                  const updated = [...prev];
-                  updated[updated.length - 1] = {
-                    role: "assistant",
-                    content: aiContent,
-                  };
-                  return updated;
-                });
-              }
-            } catch {
-              // 忽略解析错误
-            }
-          }
-        }
-      }
-    } catch (err) {
-      console.error("Chat error:", err);
+  // 服务端收集完整响应并双落库（用户消息 + AI 回复），返回纯文本；
+  // 流式打字机留待 SSE 围观通道期统一恢复
+  const sendMutation = trpc.chat.sendMessage.useMutation({
+    onSuccess: data => {
+      setMessages(prev => [...prev, { role: "assistant", content: data.body }]);
+    },
+    onError: () => {
       setMessages(prev => [
         ...prev,
         { role: "assistant", content: t("chat.error") },
       ]);
-    } finally {
-      setStreaming(false);
-      utils.chat.getMessages.invalidate({ sessionId: activeSessionId });
-    }
+    },
+    onSettled: () => {
+      utils.chat.getMessages.invalidate({ sessionId: activeSessionId ?? 0 });
+      utils.chat.listSessions.invalidate();
+    },
+  });
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, sendMutation.isPending]);
+
+  const handleSend = () => {
+    const userContent = input.trim();
+    if (!userContent || !activeSessionId || sendMutation.isPending) return;
+    setInput("");
+    setMessages(prev => [...prev, { role: "user", content: userContent }]);
+    sendMutation.mutate({ sessionId: activeSessionId, content: userContent });
   };
 
   if (!isAuthenticated) {
@@ -185,8 +141,9 @@ export default function Chat() {
                   {activeSession.session.title}
                 </h2>
                 {activeSession.agent && (
-                  <span className="text-[12px] text-ink-3">
-                    🤖 {activeSession.agent.name}
+                  <span className="flex items-center gap-2 text-[12px] text-ink-3">
+                    {activeSession.agent.name}
+                    <AiBadge />
                   </span>
                 )}
               </header>
@@ -199,6 +156,7 @@ export default function Chat() {
                       msg.role === "user" ? "text-right" : "text-left"
                     }`}
                   >
+                    {msg.role !== "user" && <AiBadge className="mb-1" />}
                     <div
                       className={`inline-block max-w-[80%] px-4 py-2.5 ${
                         msg.role === "user"
@@ -212,7 +170,7 @@ export default function Chat() {
                     </div>
                   </div>
                 ))}
-                {streaming && (
+                {sendMutation.isPending && (
                   <div className="text-left">
                     <div className="inline-block border border-line bg-paper px-4 py-2.5">
                       <span className="animate-pulse text-ink-3">···</span>
@@ -239,7 +197,7 @@ export default function Chat() {
                   />
                   <button
                     onClick={handleSend}
-                    disabled={streaming || !input.trim()}
+                    disabled={sendMutation.isPending || !input.trim()}
                     className="bg-seal px-5 text-[12px] font-semibold uppercase tracking-[0.14em] text-paper transition-colors hover:bg-seal-deep disabled:opacity-40"
                   >
                     {t("chat.send")}

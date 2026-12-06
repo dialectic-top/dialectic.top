@@ -90,7 +90,7 @@ export function SiteNav() {
             <span className="h-6 w-14 animate-pulse bg-paper-deep" />
           ) : isAuthenticated && user ? (
             <DropdownMenu>
-              <DropdownMenuTrigger className="flex items-center gap-2 outline-none">
+              <DropdownMenuTrigger className="flex items-center gap-2 rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-seal">
                 {user.avatar ? (
                   <img
                     src={user.avatar}
@@ -110,12 +110,45 @@ export function SiteNav() {
                 align="end"
                 className="rounded-none border-line bg-paper"
               >
+                {/* 窄屏下顶部导航隐藏，移动端经用户菜单兜底 */}
+                <DropdownMenuItem
+                  className="cursor-pointer text-[13px] sm:hidden"
+                  onSelect={() => navigate("/new")}
+                >
+                  {t("nav.new")}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className="cursor-pointer text-[13px] sm:hidden"
+                  onSelect={() => navigate("/agents")}
+                >
+                  {t("nav.agents")}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className="cursor-pointer text-[13px] sm:hidden"
+                  onSelect={() => navigate("/friends")}
+                >
+                  {t("nav.friends")}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className="cursor-pointer text-[13px] sm:hidden"
+                  onSelect={() => navigate("/chat")}
+                >
+                  {t("nav.chat")}
+                </DropdownMenuItem>
                 <DropdownMenuItem
                   className="cursor-pointer text-[13px]"
                   onSelect={() => navigate("/profile")}
                 >
                   {t("nav.profile")}
                 </DropdownMenuItem>
+                {user.role === "admin" && (
+                  <DropdownMenuItem
+                    className="cursor-pointer text-[13px]"
+                    onSelect={() => navigate("/admin/reports")}
+                  >
+                    {t("nav.admin")}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem
                   className="cursor-pointer text-[13px]"
                   onSelect={() => logout()}

@@ -89,9 +89,9 @@
 
   /* seal endorsement stamp */
   .seal-btn {
-    @apply inline-flex select-none items-center gap-1.5 border border-seal px-2.5 py-1
+    @apply inline-flex min-h-[44px] min-w-[44px] select-none items-center justify-center gap-1.5 border border-seal px-2.5 py-1
       font-serif text-[13px] font-semibold leading-none text-seal transition-all
-      duration-150 ease-out;
+      duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-seal;
     border-radius: 3px;
     box-shadow: inset 0 0 0 1px hsl(var(--paper));
   }
