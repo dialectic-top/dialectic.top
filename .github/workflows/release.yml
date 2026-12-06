@@ -116,6 +116,12 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
+      # wrangler-action 检测到 pnpm 会跑 `pnpm add wrangler@x`，而 pnpm 拒绝向
+      # workspace 根添加依赖（ERR_PNPM_ADDING_TO_ROOT）。先全局装好 wrangler，
+      # action 检测到版本匹配的现有安装就会跳过安装。版本须与下方 wranglerVersion 一致。
+      - name: Install Wrangler
+        run: npm install -g wrangler@4.124.0
+
       - name: Deploy demo Worker
         uses: cloudflare/wrangler-action@v3
         with:
