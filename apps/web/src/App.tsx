@@ -15,6 +15,10 @@ const Profile = lazy(() => import("./pages/Profile"));
 const AdminReports = lazy(() => import("./pages/AdminReports"));
 const AdminUsers = lazy(() => import("./pages/AdminUsers"));
 const AdminAudit = lazy(() => import("./pages/AdminAudit"));
+const Spaces = lazy(() => import("./pages/Spaces"));
+const SpaceNew = lazy(() => import("./pages/SpaceNew"));
+const SpaceHome = lazy(() => import("./pages/SpaceHome"));
+const SpaceSettings = lazy(() => import("./pages/SpaceSettings"));
 
 function PageFallback() {
   return (
@@ -37,6 +41,10 @@ export default function App() {
           <Route path="/agents/:id/tune" element={<AgentTune />} />
           <Route path="/friends" element={<Friends />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/s" element={<Spaces />} />
+          <Route path="/s/new" element={<SpaceNew />} />
+          <Route path="/s/:slug" element={<SpaceHome />} />
+          <Route path="/s/:slug/settings" element={<SpaceSettings />} />
           <Route path="/admin/reports" element={<AdminReports />} />
           <Route path="/admin/users" element={<AdminUsers />} />
           <Route path="/admin/audit" element={<AdminAudit />} />

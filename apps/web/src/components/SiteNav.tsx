@@ -40,6 +40,14 @@ export function SiteNav() {
             {t("nav.agora")}
           </Link>
 
+          {/* 空间 - 所有人可见 */}
+          <Link
+            to="/s"
+            className="hidden text-[12px] font-medium uppercase tracking-[0.18em] text-ink-2 transition-colors hover:text-seal sm:block"
+          >
+            {t("nav.spaces")}
+          </Link>
+
           {/* 发起议题 - 仅登录可见 */}
           {isAuthenticated && (
             <Link

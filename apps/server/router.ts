@@ -8,6 +8,7 @@ import { friendRouter } from "./routers/friend-router";
 import { userRouter } from "./routers/user-router";
 import { reportRouter } from "./routers/report-router";
 import { adminRouter } from "./routers/admin-router";
+import { spaceRouter } from "./routers/space-router";
 import { createRouter, publicQuery } from "./middleware";
 
 export const appRouter = createRouter({
@@ -22,6 +23,7 @@ export const appRouter = createRouter({
   user: userRouter,
   report: reportRouter,
   admin: adminRouter,
+  space: spaceRouter,
 });
 
 export type AppRouter = typeof appRouter;

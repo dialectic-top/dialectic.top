@@ -80,6 +80,10 @@ export const env = {
   get trustedProxy() {
     return read("TRUSTED_PROXY") === "true";
   },
+  /** 关闭 tRPC 限流：仅浏览器 E2E 使用（套件共享匿名 IP，会挤爆 auth 桶） */
+  get rateLimitDisabled() {
+    return read("RATE_LIMIT_DISABLED") === "true";
+  },
   get githubClientSecret() {
     return read("GITHUB_CLIENT_SECRET") ?? "";
   },

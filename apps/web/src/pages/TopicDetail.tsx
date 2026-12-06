@@ -399,6 +399,14 @@ export default function TopicDetail() {
                 <span className="text-seal">
                   {t(`cat.${data.category}` as DictKey)}
                 </span>
+                {data.spaceSlug !== "agora" && (
+                  <Link
+                    to={`/s/${data.spaceSlug}`}
+                    className="normal-case tracking-normal transition-colors hover:text-seal"
+                  >
+                    ⌂ {data.spaceName}
+                  </Link>
+                )}
                 <span>{data.authorName ?? t("common.anonymous")}</span>
                 <span>
                   {new Date(data.createdAt).toLocaleDateString("zh-CN")}

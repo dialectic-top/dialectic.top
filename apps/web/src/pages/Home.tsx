@@ -237,6 +237,11 @@ export default function Home() {
                   </span>
                   <span className="mt-1 block text-[11px] uppercase tracking-[0.18em] text-ink-3">
                     {t(catKey(topic.category))}
+                    {topic.spaceSlug !== "agora" && (
+                      <span className="ml-2 normal-case tracking-normal text-seal">
+                        ⌂ {topic.spaceName}
+                      </span>
+                    )}
                   </span>
                 </span>
                 <span className="text-center text-[13px] tabular-nums text-ink-2">

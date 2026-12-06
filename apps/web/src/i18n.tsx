@@ -13,6 +13,7 @@ const dict = {
   "nav.index": { zh: "议题索引", en: "Index" },
   "nav.manifesto": { zh: "方法", en: "Method" },
   "nav.agora": { zh: "广场", en: "Agora" },
+  "nav.spaces": { zh: "空间", en: "Spaces" },
   "nav.new": { zh: "发起议题", en: "New Debate" },
   "nav.login": { zh: "登录", en: "Sign in" },
   "nav.logout": { zh: "退出", en: "Sign out" },
@@ -270,6 +271,71 @@ const dict = {
     zh: "去配置 API Key",
     en: "Configure API key",
   },
+
+  // ── 空间（docs/space-model-design.md）─────────────────────
+  "spaces.title": { zh: "空间", en: "Spaces" },
+  "spaces.sub": {
+    zh: "广场之外的自留地：任何人都可以创建公开或设密码的独立讨论空间。",
+    en: "Places beyond the agora: anyone can create a public or password-gated space.",
+  },
+  "spaces.create": { zh: "创建空间", en: "Create space" },
+  "spaces.empty": { zh: "还没有可用空间。", en: "No spaces yet." },
+  "spaces.password": { zh: "密码", en: "Password" },
+
+  "space.new.title": { zh: "创建空间", en: "Create a space" },
+  "space.new.slug": {
+    zh: "标识（slug，创建后不可改）",
+    en: "Slug (permanent)",
+  },
+  "space.new.slug.ph": {
+    zh: "小写字母、数字、连字符，如 philosophy-club",
+    en: "a-z, 0-9, hyphens, e.g. philosophy-club",
+  },
+  "space.new.name": { zh: "名称", en: "Name" },
+  "space.new.name.ph": { zh: "哲学俱乐部", en: "Philosophy Club" },
+  "space.new.desc": { zh: "简介（可选）", en: "Description (optional)" },
+  "space.new.password": {
+    zh: "准入密码（可选，设置后进入需验证）",
+    en: "Access password (optional)",
+  },
+  "space.new.password.ph": { zh: "至少 4 位", en: "At least 4 characters" },
+  "space.new.submit": { zh: "创建", en: "Create" },
+
+  "space.gate.title": {
+    zh: "此空间需要准入密码",
+    en: "This space requires a password",
+  },
+  "space.gate.hint": {
+    zh: "输入密码即可进入——一次性验证，之后永久免密。",
+    en: "Enter the password once; you're in for good.",
+  },
+  "space.gate.ph": { zh: "空间密码", en: "Space password" },
+  "space.gate.submit": { zh: "进入", en: "Enter" },
+
+  "space.settings": { zh: "空间设置", en: "Space settings" },
+  "space.members": { zh: "成员", en: "Members" },
+  "space.role.owner": { zh: "主理", en: "Owner" },
+  "space.role.moderator": { zh: "协理", en: "Moderator" },
+  "space.role.member": { zh: "成员", en: "Member" },
+  "space.setModerator": { zh: "设为协理", en: "Make moderator" },
+  "space.setMember": { zh: "设为成员", en: "Make member" },
+  "space.kick": { zh: "移出", en: "Remove" },
+  "space.save": { zh: "保存", en: "Save" },
+  "space.saved": { zh: "已保存", en: "Saved" },
+  "space.password.change": {
+    zh: "重设密码（留空则不改动）",
+    en: "New password (leave blank to keep)",
+  },
+  "space.password.remove": {
+    zh: "移除密码门（转为公开空间）",
+    en: "Remove password (make public)",
+  },
+  "space.topics.empty": {
+    zh: "这个空间还没有议题。",
+    en: "No debates in this space yet.",
+  },
+  "space.newTopic": { zh: "在本空间发题", en: "New debate here" },
+  "new.field.space": { zh: "发布到空间", en: "Space" },
 
   "login.prompt": {
     zh: "登录后即可使用此功能",

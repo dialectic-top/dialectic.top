@@ -60,14 +60,19 @@ app.use("/api/trpc/*", async (c, next) => {
   if (procs.length === 0 || procs.length > MAX_BATCH) {
     return c.json({ error: "Bad Request" }, 400);
   }
-  const identity = await requestIdentity(c);
-  // 批量请求按过程逐个计费：任一过程超限即整体拒绝
-  for (const proc of procs) {
-    const bucket = bucketNameForProc(proc);
-    const verdict = rateLimiter.check(`${bucket}:${identity}`, BUCKETS[bucket]);
-    if (!verdict.allowed) {
-      c.header("Retry-After", String(Math.ceil(verdict.retryAfterMs / 1000)));
-      return c.json({ error: "Too Many Requests" }, 429);
+  if (!env.rateLimitDisabled) {
+    const identity = await requestIdentity(c);
+    // 批量请求按过程逐个计费：任一过程超限即整体拒绝
+    for (const proc of procs) {
+      const bucket = bucketNameForProc(proc);
+      const verdict = rateLimiter.check(
+        `${bucket}:${identity}`,
+        BUCKETS[bucket]
+      );
+      if (!verdict.allowed) {
+        c.header("Retry-After", String(Math.ceil(verdict.retryAfterMs / 1000)));
+        return c.json({ error: "Too Many Requests" }, 429);
+      }
     }
   }
   await next();
