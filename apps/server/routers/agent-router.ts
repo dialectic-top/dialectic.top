@@ -143,8 +143,8 @@ export const agentRouter = createRouter({
         throw new TRPCError({ code: "NOT_FOUND", message: "Agent not found" });
       }
 
-      await assignAgent(input);
-      return { success: true };
+      const { id, created } = await assignAgent(input);
+      return { success: true, assignmentId: id, created };
     }),
 
   /** 取消派遣 */

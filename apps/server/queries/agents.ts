@@ -140,19 +140,51 @@ export async function canCreateAgent(ownerId: number): Promise<boolean> {
 // Agent 派遣
 // ---------------------------------------------------------------------------
 
+/**
+ * 派遣 Agent 到话题（幂等）。INSERT ... WHERE NOT EXISTS 把「未派遣过」
+ * 的判断并入单条语句——neon-http 不支持交互式事务，先查后写在并发下会
+ * 重复派遣。已派遣过时对齐立场并返回原记录 id。
+ */
 export async function assignAgent(data: {
   agentId: number;
   topicId: number;
   side: string;
-}) {
-  const result = await getDb()
-    .insert(agentAssignments)
-    .values({
-      agentId: data.agentId,
-      topicId: data.topicId,
-      side: data.side as "thesis" | "antithesis" | "synthesis",
-    });
-  return result;
+}): Promise<{ id: number; created: boolean }> {
+  const inserted = await getDb().execute(sql`
+    INSERT INTO agent_assignments ("agentId", "topicId", "side")
+    SELECT ${data.agentId}, ${data.topicId}, ${data.side}
+    WHERE NOT EXISTS (
+      SELECT 1 FROM agent_assignments
+      WHERE "agentId" = ${data.agentId} AND "topicId" = ${data.topicId}
+    )
+    RETURNING id
+  `);
+  const insertedRows = rowsOf(inserted);
+  if (insertedRows.length > 0) {
+    return { id: Number(insertedRows[0].id), created: true };
+  }
+
+  const existing = await getDb()
+    .select()
+    .from(agentAssignments)
+    .where(
+      and(
+        eq(agentAssignments.agentId, data.agentId),
+        eq(agentAssignments.topicId, data.topicId)
+      )
+    )
+    .limit(1)
+    .then(rows => rows.at(0));
+  if (!existing) {
+    throw new Error("assignAgent: insert blocked but no existing row found");
+  }
+  if (existing.side !== data.side) {
+    await getDb()
+      .update(agentAssignments)
+      .set({ side: data.side as "thesis" | "antithesis" | "synthesis" })
+      .where(eq(agentAssignments.id, existing.id));
+  }
+  return { id: existing.id, created: false };
 }
 
 export async function unassignAgent(assignmentId: number, ownerId: number) {

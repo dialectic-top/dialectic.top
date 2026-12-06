@@ -74,6 +74,9 @@ function ArgumentCard({
               : (arg.authorName ?? t("common.anonymous"))}
           </span>
           {arg.isAgent && <AiBadge />}
+          {arg.isAgent && arg.authorName && (
+            <span className="text-ink-3/70">· @{arg.authorName}</span>
+          )}
           <span aria-hidden>·</span>
           <span>
             {new Date(arg.createdAt).toLocaleDateString(
@@ -161,6 +164,136 @@ function SideColumn({
           />
         ))}
       </div>
+    </div>
+  );
+}
+
+function DispatchPanel({
+  topicId,
+  onSpoke,
+}: {
+  topicId: number;
+  onSpoke: () => void;
+}) {
+  const { t } = useI18n();
+  const utils = trpc.useUtils();
+  // retry: false——退出登录时 utils.invalidate() 会等本查询 refetch，
+  // 401 重试会拖慢跳转（与 auth.me 同款处理）
+  const agentsQuery = trpc.agent.list.useQuery(undefined, { retry: false });
+  const agents = (agentsQuery.data ?? []).filter(a => a.isActive);
+
+  const [agentId, setAgentId] = useState<number | null>(null);
+  const [side, setSide] = useState<ArgumentSide>("thesis");
+
+  const assignMutation = trpc.agent.assign.useMutation();
+  const speakMutation = trpc.agent.speak.useMutation({
+    onSuccess: () => {
+      onSpoke();
+      utils.debate.list.invalidate();
+      utils.debate.stats.invalidate();
+    },
+  });
+  const running = assignMutation.isPending || speakMutation.isPending;
+  const error = assignMutation.error ?? speakMutation.error;
+  const configMissing = error?.data?.code === "NOT_FOUND";
+
+  const onDispatch = async () => {
+    if (agentId === null || running) return;
+    try {
+      const { assignmentId } = await assignMutation.mutateAsync({
+        agentId,
+        topicId,
+        side,
+      });
+      await speakMutation.mutateAsync({ assignmentId });
+    } catch {
+      // 错误经 mutation.error 展示
+    }
+  };
+
+  return (
+    <div className="mt-8 border-t border-line pt-6">
+      <h3 className="font-serif text-lg font-semibold">
+        {t("dispatch.title")}
+      </h3>
+      <p className="mt-1 text-[12px] text-ink-3">{t("dispatch.hint")}</p>
+
+      {agentsQuery.isLoading ? (
+        <p className="mt-4 text-[13px] text-ink-3">{t("common.loading")}</p>
+      ) : agents.length === 0 ? (
+        <div className="mt-4 flex items-center gap-3 text-[13px] text-ink-2">
+          <span>{t("dispatch.empty")}</span>
+          <Link
+            to="/agents"
+            className="font-semibold text-seal hover:underline"
+          >
+            {t("dispatch.empty.cta")} →
+          </Link>
+        </div>
+      ) : (
+        <div className="mt-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <select
+              value={agentId ?? ""}
+              onChange={e =>
+                setAgentId(e.target.value ? Number(e.target.value) : null)
+              }
+              aria-label={t("dispatch.title")}
+              className="border border-line bg-paper px-3 py-2 text-[13px] text-ink outline-none focus:border-ink"
+            >
+              <option value="">{t("dispatch.agent.pick")}</option>
+              {agents.map(a => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+            <div
+              className="flex flex-wrap gap-2"
+              role="tablist"
+              aria-label={t("compose.side")}
+            >
+              {(["thesis", "antithesis", "synthesis"] as ArgumentSide[]).map(
+                s => (
+                  <button
+                    key={s}
+                    role="tab"
+                    aria-selected={side === s}
+                    onClick={() => setSide(s)}
+                    className={`border px-3 py-2 text-[12px] font-semibold transition-colors ${
+                      side === s
+                        ? "border-ink bg-ink text-paper"
+                        : "border-line text-ink-2 hover:border-ink"
+                    }`}
+                  >
+                    {t(`side.${s}` as DictKey)}
+                  </button>
+                )
+              )}
+            </div>
+            <button
+              disabled={agentId === null || running}
+              onClick={onDispatch}
+              className="border border-seal px-5 py-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-seal transition-colors hover:bg-seal hover:text-paper disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {running ? t("dispatch.running") : t("dispatch.submit")}
+            </button>
+          </div>
+          {error && (
+            <p className="mt-3 text-[13px] text-seal">
+              {error.message}
+              {configMissing && (
+                <>
+                  {" "}
+                  <Link to="/profile" className="font-semibold underline">
+                    {t("dispatch.goToConfig")} →
+                  </Link>
+                </>
+              )}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -360,6 +493,9 @@ export default function TopicDetail() {
                   </button>
                 </div>
               )}
+              {isAuthenticated && (
+                <DispatchPanel topicId={topicId} onSpoke={invalidate} />
+              )}
             </section>
 
             {/* ── The arena: thesis | antithesis ───────────── */}
@@ -434,6 +570,11 @@ export default function TopicDetail() {
                           ? (a.agentName ?? t("common.agent"))
                           : (a.authorName ?? t("common.anonymous"))}
                         {a.isAgent && <AiBadge />}
+                        {a.isAgent && a.authorName && (
+                          <span className="text-paper/35">
+                            · @{a.authorName}
+                          </span>
+                        )}
                       </span>
                       <div className="flex items-center gap-3">
                         {isAuthenticated && (

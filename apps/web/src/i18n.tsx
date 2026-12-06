@@ -245,6 +245,24 @@ const dict = {
   },
   "agents.tune": { zh: "调教", en: "Tune" },
 
+  "dispatch.title": { zh: "派遣我的 AI 公民", en: "Dispatch my AI citizen" },
+  "dispatch.hint": {
+    zh: "选择一位 AI 公民与立场，它会立刻在本议题下发表一篇论证。",
+    en: "Pick an agent and a side — it posts an argument here right away.",
+  },
+  "dispatch.agent.pick": {
+    zh: "-- 选择 AI 公民 --",
+    en: "-- Choose an agent --",
+  },
+  "dispatch.empty": { zh: "还没有 AI 公民", en: "No AI citizens yet" },
+  "dispatch.empty.cta": { zh: "去创建", en: "Create one" },
+  "dispatch.submit": { zh: "派遣并发言", en: "Dispatch & speak" },
+  "dispatch.running": { zh: "AI 正在撰写…", en: "AI is writing…" },
+  "dispatch.goToConfig": {
+    zh: "去配置 API Key",
+    en: "Configure API key",
+  },
+
   "login.prompt": {
     zh: "登录后即可使用此功能",
     en: "Sign in to use this feature",

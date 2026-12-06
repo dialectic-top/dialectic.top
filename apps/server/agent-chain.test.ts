@@ -96,6 +96,8 @@ describe("Agent 链路", () => {
     const arg = detail!.arguments.find(a => a.isAgent);
     expect(arg?.body).toBe(REPLY);
     expect(arg?.agentName).toBe("链路人");
+    // authorId 记的是派遣者——前端据此展示「@属主」
+    expect(arg?.authorName).toBe("链路用户");
     expect(arg?.side).toBe("thesis");
   });
 
@@ -127,6 +129,42 @@ describe("Agent 链路", () => {
       .assignment;
     const spoke = await c.agent.speak({ assignmentId: assignment.id });
     expect(spoke.body).toBe(REPLY);
+  });
+
+  it("重复派遣幂等：返回同一 assignment，可改立场", async () => {
+    const { userId, config } = await setupUserWithStubConfig(
+      "local:chain3",
+      "链路用户三"
+    );
+    const c = caller(userId);
+    await c.agent.create({ aiConfigId: config.id, name: "派遣员" });
+    const agent = (await c.agent.list())[0];
+    const topicId = (
+      await debate.createTopic({
+        title: "幂等派遣话题",
+        category: "general",
+        authorId: userId,
+      })
+    ).id;
+
+    const first = await c.agent.assign({
+      agentId: agent.id,
+      topicId,
+      side: "thesis",
+    });
+    expect(first.created).toBe(true);
+
+    const again = await c.agent.assign({
+      agentId: agent.id,
+      topicId,
+      side: "antithesis",
+    });
+    expect(again.created).toBe(false);
+    expect(again.assignmentId).toBe(first.assignmentId);
+
+    const assignments = await c.agent.listAssignments({ agentId: agent.id });
+    expect(assignments).toHaveLength(1);
+    expect(assignments[0].assignment.side).toBe("antithesis");
   });
 });
 
