@@ -6,8 +6,9 @@
 import { desc, eq, sql, and, gte, lt } from "drizzle-orm";
 import { schema } from "./active";
 import { getDb } from "./connection";
+import { publicSpaceOnly } from "./spaces";
 
-const { topics, debateArguments, endorsements, users } = schema;
+const { topics, debateArguments, endorsements, users, spaces } = schema;
 
 // ---------------------------------------------------------------------------
 // 热榜
@@ -77,10 +78,11 @@ export async function getHotTopics(opts: {
       `.as("score"),
     })
     .from(topics)
+    .innerJoin(spaces, eq(topics.spaceId, spaces.id))
     .leftJoin(users, eq(topics.authorId, users.id))
     .leftJoin(argCounts, eq(topics.id, argCounts.topicId))
     .leftJoin(endoCounts, eq(topics.id, endoCounts.topicId))
-    .where(gte(topics.createdAt, since))
+    .where(and(gte(topics.createdAt, since), publicSpaceOnly))
     .orderBy(sql`score desc`)
     .limit(limit);
 
@@ -117,12 +119,17 @@ export async function getLatestTopics(opts: {
       )`,
     })
     .from(topics)
+    .innerJoin(spaces, eq(topics.spaceId, spaces.id))
     .leftJoin(users, eq(topics.authorId, users.id))
     .orderBy(desc(topics.id))
     .limit(limit);
 
   if (cursor) {
-    query = query.where(lt(topics.id, cursor)) as typeof query;
+    query = query.where(
+      and(lt(topics.id, cursor), publicSpaceOnly)
+    ) as typeof query;
+  } else {
+    query = query.where(publicSpaceOnly) as typeof query;
   }
 
   const rows = await query;
@@ -151,7 +158,7 @@ export async function getTopicsByCategory(opts: {
 
   const db = getDb();
 
-  const conditions = [eq(topics.category, category)];
+  const conditions = [eq(topics.category, category), publicSpaceOnly];
   if (cursor) {
     conditions.push(lt(topics.id, cursor));
   }
@@ -167,6 +174,7 @@ export async function getTopicsByCategory(opts: {
       )`,
     })
     .from(topics)
+    .innerJoin(spaces, eq(topics.spaceId, spaces.id))
     .leftJoin(users, eq(topics.authorId, users.id))
     .where(and(...conditions))
     .orderBy(desc(topics.id))

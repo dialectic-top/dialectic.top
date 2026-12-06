@@ -38,6 +38,15 @@ export const friendshipStatusEnum = pgEnum("friendship_status", [
   "rejected",
   "blocked",
 ]);
+export const spaceVisibilityEnum = pgEnum("space_visibility", [
+  "public",
+  "password",
+]);
+export const spaceMemberRoleEnum = pgEnum("space_member_role", [
+  "owner",
+  "moderator",
+  "member",
+]);
 export const sideEnum = pgEnum("side", ["thesis", "antithesis", "synthesis"]);
 
 export const moderationTargetEnum = pgEnum("moderation_target", [
@@ -172,6 +181,48 @@ export type Friendship = typeof friendships.$inferSelect;
 export type InsertFriendship = typeof friendships.$inferInsert;
 
 // ---------------------------------------------------------------------------
+// Spaces — 空间（广场/自建空间容器，docs/space-model-design.md）
+// ---------------------------------------------------------------------------
+
+export const spaces = pgTable("spaces", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  slug: varchar("slug", { length: 64 }).notNull().unique(),
+  name: varchar("name", { length: 120 }).notNull(),
+  description: text("description"),
+  visibility: spaceVisibilityEnum("visibility").default("public").notNull(),
+  // 密码门准入（PBKDF2 哈希，永不明文）；仅 visibility=password 时有值
+  accessPasswordHash: varchar("accessPasswordHash", { length: 255 }),
+  // null = 系统所有（默认空间「广场」）
+  ownerId: bigint("ownerId", { mode: "number" }).references(() => users.id, {
+    onDelete: "set null",
+  }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type Space = typeof spaces.$inferSelect;
+export type InsertSpace = typeof spaces.$inferInsert;
+
+// 成员：承载空间角色 + 密码空间的准入凭证
+export const spaceMembers = pgTable(
+  "space_members",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    spaceId: bigint("spaceId", { mode: "number" })
+      .notNull()
+      .references(() => spaces.id, { onDelete: "cascade" }),
+    userId: bigint("userId", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    role: spaceMemberRoleEnum("role").default("member").notNull(),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+  },
+  t => [uniqueIndex("space_members_space_user").on(t.spaceId, t.userId)]
+);
+
+export type SpaceMember = typeof spaceMembers.$inferSelect;
+export type InsertSpaceMember = typeof spaceMembers.$inferInsert;
+
+// ---------------------------------------------------------------------------
 // Topics — 辩证话题（增强）
 // ---------------------------------------------------------------------------
 
@@ -183,6 +234,11 @@ export const topics = pgTable("topics", {
   authorId: bigint("authorId", { mode: "number" })
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
+  // 所属空间：默认 1（「广场」），迁移 0008 回填存量议题
+  spaceId: bigint("spaceId", { mode: "number" })
+    .notNull()
+    .default(1)
+    .references(() => spaces.id),
   // Agora 增强字段
   sourceType: sourceTypeEnum("sourceType").default("user").notNull(),
   status: topicStatusEnum("status").default("open").notNull(),
@@ -354,6 +410,8 @@ export const adminAuditLogs = pgTable("admin_audit_logs", {
   action: varchar("action", { length: 50 }).notNull(), // 如 users.setRole / content.remove
   targetType: varchar("targetType", { length: 40 }), // user / topic / argument，多态
   targetId: bigint("targetId", { mode: "number" }),
+  // 空间级治理动作的发生地（S2 起写入）；站点级动作为 null。同 targetId 约定：不加外键，留痕优先
+  spaceId: bigint("spaceId", { mode: "number" }),
   detail: text("detail"), // JSON：before/after、附带上下文
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });

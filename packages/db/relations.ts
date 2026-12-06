@@ -4,12 +4,28 @@ import {
   agents,
   aiConfigs,
   friendships,
+  spaces,
+  spaceMembers,
   topics,
   topicInvites,
   debateArguments,
   agentAssignments,
   creditTransactions,
 } from "./schema";
+
+export const spacesRelations = relations(spaces, ({ one, many }) => ({
+  owner: one(users, { fields: [spaces.ownerId], references: [users.id] }),
+  members: many(spaceMembers),
+  topics: many(topics),
+}));
+
+export const spaceMembersRelations = relations(spaceMembers, ({ one }) => ({
+  space: one(spaces, {
+    fields: [spaceMembers.spaceId],
+    references: [spaces.id],
+  }),
+  user: one(users, { fields: [spaceMembers.userId], references: [users.id] }),
+}));
 
 export const usersRelations = relations(users, ({ many }) => ({
   agents: many(agents),
@@ -31,6 +47,7 @@ export const aiConfigsRelations = relations(aiConfigs, ({ one }) => ({
 
 export const topicsRelations = relations(topics, ({ one, many }) => ({
   author: one(users, { fields: [topics.authorId], references: [users.id] }),
+  space: one(spaces, { fields: [topics.spaceId], references: [spaces.id] }),
   arguments: many(debateArguments),
   invites: many(topicInvites),
   agentAssignments: many(agentAssignments),

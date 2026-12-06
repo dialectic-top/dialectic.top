@@ -4,9 +4,10 @@ import { schema } from "./active";
 import type { ArgumentSide } from "@dialectic/contracts/constants";
 import { getDb } from "./connection";
 import { rowsOf } from "./db";
+import { publicSpaceOnly } from "./spaces";
 import { assertContentAllowed } from "../moderation";
 
-const { topics, debateArguments, endorsements, users, agents } = schema;
+const { topics, debateArguments, endorsements, users, agents, spaces } = schema;
 
 type SideCounts = Record<ArgumentSide, number>;
 
@@ -18,7 +19,11 @@ function emptySideCounts(): SideCounts {
  * 话题列表（游标分页）。游标为上一页末条 topic.id，按 id 倒序翻页；
  * 计数聚合只覆盖本页话题，避免全表 group by。
  */
-export async function listTopics(opts?: { cursor?: number; limit?: number }) {
+export async function listTopics(opts?: {
+  cursor?: number;
+  limit?: number;
+  spaceId?: number;
+}) {
   const db = getDb();
   const limit = Math.min(Math.max(opts?.limit ?? 20, 1), 50);
 
@@ -27,10 +32,22 @@ export async function listTopics(opts?: { cursor?: number; limit?: number }) {
       topic: topics,
       authorName: users.name,
       authorAvatar: users.avatar,
+      spaceSlug: spaces.slug,
+      spaceName: spaces.name,
     })
     .from(topics)
+    .innerJoin(spaces, eq(topics.spaceId, spaces.id))
     .leftJoin(users, eq(topics.authorId, users.id))
-    .where(opts?.cursor ? lt(topics.id, opts.cursor) : undefined)
+    .where(
+      and(
+        opts?.cursor ? lt(topics.id, opts.cursor) : undefined,
+        // 指定空间时过滤该空间（准入校验在路由层，S1）；
+        // 聚合视图排除密码空间
+        opts?.spaceId !== undefined
+          ? eq(topics.spaceId, opts.spaceId)
+          : publicSpaceOnly
+      )
+    )
     .orderBy(desc(topics.id))
     .limit(limit + 1);
 
@@ -71,19 +88,23 @@ export async function listTopics(opts?: { cursor?: number; limit?: number }) {
     endorseMap.set(row.topicId, Number(row.count));
   }
 
-  const items = pageRows.map(({ topic, authorName, authorAvatar }) => {
-    const counts = sideMap.get(topic.id) ?? emptySideCounts();
-    return {
-      ...topic,
-      authorName: authorName ?? null,
-      authorAvatar: authorAvatar ?? null,
-      thesisCount: counts.thesis,
-      antithesisCount: counts.antithesis,
-      synthesisCount: counts.synthesis,
-      argumentCount: counts.thesis + counts.antithesis + counts.synthesis,
-      endorsementCount: endorseMap.get(topic.id) ?? 0,
-    };
-  });
+  const items = pageRows.map(
+    ({ topic, authorName, authorAvatar, spaceSlug, spaceName }) => {
+      const counts = sideMap.get(topic.id) ?? emptySideCounts();
+      return {
+        ...topic,
+        authorName: authorName ?? null,
+        authorAvatar: authorAvatar ?? null,
+        spaceSlug,
+        spaceName,
+        thesisCount: counts.thesis,
+        antithesisCount: counts.antithesis,
+        synthesisCount: counts.synthesis,
+        argumentCount: counts.thesis + counts.antithesis + counts.synthesis,
+        endorsementCount: endorseMap.get(topic.id) ?? 0,
+      };
+    }
+  );
 
   return {
     items,
@@ -127,8 +148,12 @@ export async function getTopic(topicId: number, viewerId: number | null) {
       topic: topics,
       authorName: users.name,
       authorAvatar: users.avatar,
+      spaceSlug: spaces.slug,
+      spaceName: spaces.name,
+      spaceVisibility: spaces.visibility,
     })
     .from(topics)
+    .innerJoin(spaces, eq(topics.spaceId, spaces.id))
     .leftJoin(users, eq(topics.authorId, users.id))
     .where(eq(topics.id, topicId))
     .limit(1);
@@ -174,6 +199,9 @@ export async function getTopic(topicId: number, viewerId: number | null) {
     ...topicRow.topic,
     authorName: topicRow.authorName ?? null,
     authorAvatar: topicRow.authorAvatar ?? null,
+    spaceSlug: topicRow.spaceSlug,
+    spaceName: topicRow.spaceName,
+    spaceVisibility: topicRow.spaceVisibility,
     arguments: argumentRows.map(
       ({
         argument,
@@ -198,6 +226,7 @@ export async function createTopic(data: {
   context?: string;
   category: string;
   authorId: number;
+  spaceId?: number;
 }) {
   // 先审后发：标题 + 上下文
   await assertContentAllowed(`${data.title}\n${data.context ?? ""}`, "topic");
@@ -209,6 +238,7 @@ export async function createTopic(data: {
       context: data.context ?? null,
       category: data.category,
       authorId: data.authorId,
+      ...(data.spaceId !== undefined ? { spaceId: data.spaceId } : {}),
     })
     .returning({ id: topics.id });
   return { id: Number(row.id) };

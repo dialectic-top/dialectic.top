@@ -54,3 +54,48 @@ export function roleHasCapability(
   if (!caps) return false;
   return (caps as readonly Capability[]).includes(capability);
 }
+
+// ---------------------------------------------------------------------------
+// 空间角色（docs/space-model-design.md §三）
+// 全局角色管站点、空间角色管场地；能力名复用全局，语义收窄到本空间。
+// ---------------------------------------------------------------------------
+
+export const SpaceRoles = ["owner", "moderator", "member"] as const;
+export type SpaceRole = (typeof SpaceRoles)[number];
+
+/** 空间级能力（内容治理复用全局能力名；space.manage 为空间特有） */
+export const SpaceCapabilities = [
+  "reports.view",
+  "reports.resolve",
+  "content.remove",
+  "topics.lock",
+  "space.manage",
+] as const;
+export type SpaceCapability = (typeof SpaceCapabilities)[number];
+
+export const SpaceRoleCapabilities = {
+  member: [],
+  moderator: [
+    "reports.view",
+    "reports.resolve",
+    "content.remove",
+    "topics.lock",
+  ],
+  owner: [
+    "reports.view",
+    "reports.resolve",
+    "content.remove",
+    "topics.lock",
+    "space.manage",
+  ],
+} as const satisfies Record<SpaceRole, readonly SpaceCapability[]>;
+
+export function spaceRoleHasCapability(
+  role: string | null | undefined,
+  capability: SpaceCapability
+): boolean {
+  if (!role) return false;
+  const caps = SpaceRoleCapabilities[role as SpaceRole];
+  if (!caps) return false;
+  return (caps as readonly SpaceCapability[]).includes(capability);
+}

@@ -57,6 +57,13 @@
       "when": 1796542587704,
       "tag": "0007_talented_yellowjacket",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796545552928,
+      "tag": "0008_bitter_lyja",
+      "breakpoints": true
     }
   ]
 }
