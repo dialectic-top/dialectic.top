@@ -49,7 +49,8 @@ packages/
   db/           @dialectic/db — Drizzle schema.ts、relations.ts、migrations/（含 meta/_journal.json）
   ai/           @dialectic/ai — AI Provider 适配层（types.ts、factory.ts、providers/）
 docs/           设计文档（monorepo-redesign.md、arena-redesign.md、ai-adapter-design.md、
-                rbac-design.md ← 权限与角色系统目标设计 + P1–P4 拆分、m0-core-loop-plan.md ✅）
+                rbac-design.md ← 权限与角色系统目标设计 + P1–P4 拆分、m0-core-loop-plan.md ✅、
+                space-model-design.md ← 空间模型：多广场/聊天室目标设计 + S0–S3 拆分）
 scripts/        build-worker.mjs（Workers 打包）、copy-pglite-assets.mjs、smoke-test-worker.mjs、shims/
 deploy/         README.md（部署手册；旧 deploy.py 已随 D1 架构删除，Actions 为唯一自动部署路径）
 python/         uv workspace 成员（离线工具包 dialectic-tools：数据处理/评测/embedding 管线，
