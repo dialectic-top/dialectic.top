@@ -43,7 +43,8 @@ verify 门禁（与 ci.yml 同款）全绿后三线并行：
 2. **GitHub Release**：`scripts/release-notes.mjs` 自动生成 changelog
    （两 tag 间 commit 清单）与迁移 diff（新增迁移 SQL 全文 + 人工注意项）；
    附件 `compose.release.yaml`（镜像路径已替换，拉预构建镜像，不从源码构建）
-   与 `.env.example`。自托管升级 = 拉新镜像重启，启动迁移幂等自动补齐。
+   与 `env.example`（即仓库根 `.env.example` 的副本，下载后改名为 `.env` 使用）。
+   自托管升级 = 拉新镜像重启，启动迁移幂等自动补齐。
 3. **演示环境**：现有 `dialectic` Worker 即演示站（dialectic.top 挂在它上面），
    复用上表同一套仓库 Secrets（`DATABASE_URL`/`APP_SECRET`，零新增）；部署后
    `scripts/reset-demo-db.mjs` 清空业务表并重种子——每次发布演示站回到干净演示态。
