@@ -1,5 +1,5 @@
-import { authRouter } from "./auth-router";
-import { debateRouter } from "./debate-router";
+import { authRouter } from "./routers/auth-router";
+import { debateRouter } from "./routers/debate-router";
 import { aiRouter } from "./ai/router";
 import { agentRouter } from "./routers/agent-router";
 import { feedRouter } from "./routers/feed-router";

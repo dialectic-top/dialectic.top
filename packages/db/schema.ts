@@ -16,7 +16,7 @@ import {
 // Enums
 // ---------------------------------------------------------------------------
 
-export const userRoleEnum = pgEnum("user_role", ["user", "admin"]);
+export const userRoleEnum = pgEnum("user_role", ["user", "moderator", "admin"]);
 export const sourceTypeEnum = pgEnum("source_type", [
   "user",
   "system",
@@ -380,6 +380,25 @@ export const reports = pgTable(
 
 export type Report = typeof reports.$inferSelect;
 export type InsertReport = typeof reports.$inferInsert;
+
+// ---------------------------------------------------------------------------
+// Admin Audit Logs — 特权动作留痕（targetId 多态、可空，不加外键）
+// ---------------------------------------------------------------------------
+
+export const adminAuditLogs = pgTable("admin_audit_logs", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  actorId: bigint("actorId", { mode: "number" }).references(() => users.id, {
+    onDelete: "set null",
+  }), // actor 删号后留痕
+  action: varchar("action", { length: 50 }).notNull(), // 如 users.setRole / content.remove
+  targetType: varchar("targetType", { length: 40 }), // user / topic / argument，多态
+  targetId: bigint("targetId", { mode: "number" }),
+  detail: text("detail"), // JSON：before/after、附带上下文
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type AdminAuditLog = typeof adminAuditLogs.$inferSelect;
+export type InsertAdminAuditLog = typeof adminAuditLogs.$inferInsert;
 
 // ---------------------------------------------------------------------------
 // Credit Transactions — 积分交易记录

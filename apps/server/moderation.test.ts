@@ -10,7 +10,7 @@ const { matchBlockWords } = await import("./moderation/wordlist");
 const { checkContent } = await import("./moderation");
 const debate = await import("./queries/debate");
 const agents = await import("./queries/agents");
-const { registerLocal } = await import("./local-auth");
+const { registerLocal } = await import("./auth/local-auth");
 
 const { moderationLogs } = schema;
 

@@ -1,4 +1,5 @@
 import { ErrorMessages } from "@dialectic/contracts/constants";
+import { roleHasCapability, type Capability } from "@dialectic/contracts/rbac";
 import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import type { TrpcContext } from "./context";
@@ -23,11 +24,15 @@ const requireAuth = t.middleware(async opts => {
   return next({ ctx: { ...ctx, user: ctx.user } });
 });
 
-function requireRole(role: string) {
+/**
+ * 能力门禁（RBAC，见 docs/rbac-design.md）：能力是判定单位，
+ * 角色经 RoleCapabilities 映射到能力集。
+ */
+function requireCapability(capability: Capability) {
   return t.middleware(async opts => {
     const { ctx, next } = opts;
 
-    if (!ctx.user || ctx.user.role !== role) {
+    if (!ctx.user || !roleHasCapability(ctx.user.role, capability)) {
       throw new TRPCError({
         code: "FORBIDDEN",
         message: ErrorMessages.insufficientRole,
@@ -39,4 +44,13 @@ function requireRole(role: string) {
 }
 
 export const authedQuery = t.procedure.use(requireAuth);
-export const adminQuery = authedQuery.use(requireRole("admin"));
+
+/** 按能力构造过程：capabilityQuery("users.list") */
+export const capabilityQuery = (cap: Capability) =>
+  authedQuery.use(requireCapability(cap));
+
+/** 内容治理（moderator+）：举报队列查看/处置 */
+export const moderatorQuery = capabilityQuery("reports.view");
+
+/** 站点管理（admin）：用户/配额/审计 */
+export const adminQuery = capabilityQuery("users.setRole");

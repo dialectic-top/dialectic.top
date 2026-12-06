@@ -36,6 +36,13 @@
       "when": 1796522791518,
       "tag": "0004_awesome_goblin_queen",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796524018481,
+      "tag": "0005_empty_harpoon",
+      "breakpoints": true
     }
   ]
 }

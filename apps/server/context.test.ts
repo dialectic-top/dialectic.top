@@ -6,7 +6,7 @@ import { setupTestDb } from "./test-utils";
 
 await setupTestDb();
 const { createContext } = await import("./context");
-const { signSessionToken } = await import("./auth");
+const { signSessionToken } = await import("./auth/session");
 const { upsertUser } = await import("./queries/users");
 const { getSessionCookieOptions } = await import("./lib/cookies");
 const { Session } = await import("@dialectic/contracts/constants");

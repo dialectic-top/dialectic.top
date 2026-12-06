@@ -6,7 +6,7 @@
 
 **pnpm workspace monorepo**（设计文档见 `docs/monorepo-redesign.md`），前后端拆为 apps，共享代码抽为 packages：
 
-- **前端** `@dialectic/web`（`apps/web`）：React 19 + Vite 8 + react-router 8 + Tailwind CSS 4 + shadcn/ui（Radix 全家桶）+ TanStack Query + tRPC Client
+- **前端** `@dialectic/web`（`apps/web`）：React 19 + Vite 8 + react-router 8 + Tailwind CSS 4 + shadcn/ui（按需保留 7 个组件：avatar/button/card/dialog/dropdown-menu/input/textarea，视觉经 `index.css` 映射到 paper/ink/seal 报纸色系；新组件用 `pnpm dlx shadcn add` 按需装回，勿全量生成）+ TanStack Query + tRPC Client
 - **服务端** `@dialectic/server`（`apps/server`）：Hono 4 + tRPC 11（superjson 序列化）+ Drizzle ORM + zod
 - **共享契约** `@dialectic/contracts`（`packages/contracts`）：constants（Session、Paths、TopicCategories、ArgumentSides）、errors、types
 - **数据库** `@dialectic/db`（`packages/db`）：Drizzle schema、relations、migrations。PostgreSQL 三种接入方式按运行时自动选择：
@@ -30,12 +30,11 @@ apps/
     boot.ts       应用组装：Hono 路由、tRPC 挂载、健康检查、Node 启动与 bootstrap（迁移+种子）
     worker.ts     Cloudflare Workers 入口：/api/* → Hono，其余 → ASSETS binding 或内嵌资源，SPA 回退 index.html
     router.ts     tRPC 根 router（appRouter），新 router 必须在此注册
-    middleware.ts tRPC 初始化与过程定义：publicQuery / authedQuery / adminQuery
+    middleware.ts tRPC 初始化与过程定义：publicQuery / authedQuery / capabilityQuery / moderatorQuery / adminQuery
     context.ts    tRPC context 构造（可选鉴权）
-    auth.ts       JWT 签发/校验、authenticateRequest
-    local-auth.ts 本地账号密码 + GitHub OAuth
-    auth-router.ts / debate-router.ts / routers/*.ts   各业务 tRPC router（含 routers/report-router.ts
-                  用户举报、routers/admin-router.ts 举报处置队列）
+    auth/         session.ts（JWT 签发/校验、authenticateRequest）、local-auth.ts（本地账号密码 + GitHub OAuth）
+    routers/*.ts  全部业务 tRPC router（auth/debate/agent/chat/friend/invite/report/admin/user/feed；
+                  report-router.ts 用户举报、admin-router.ts 举报处置队列与用户/角色管理）
     queries/*.ts  Drizzle 查询层（users/topics/agents/credits/...），connection.ts 为连接工厂
     moderation/   内容审核抽象层（先审后发）：types / registry（provider 链）/ wordlist（内置词表）
                   / index（checkContent 落 moderation_logs 留痕，assertContentAllowed 拒写抛 BAD_REQUEST）
@@ -49,7 +48,7 @@ packages/
   db/           @dialectic/db — Drizzle schema.ts、relations.ts、migrations/（含 meta/_journal.json）
   ai/           @dialectic/ai — AI Provider 适配层（types.ts、factory.ts、providers/）
 docs/           设计文档（monorepo-redesign.md、arena-redesign.md、ai-adapter-design.md、
-                next-phase-plan.md ← 当前执行中的开发规划：合规先行 + 工程债收尾）
+                rbac-design.md ← 权限与角色系统目标设计 + P1–P4 拆分、m0-core-loop-plan.md ✅）
 scripts/        build-worker.mjs（Workers 打包）、copy-pglite-assets.mjs、smoke-test-worker.mjs、shims/
 deploy/         README.md（部署手册；旧 deploy.py 已随 D1 架构删除，Actions 为唯一自动部署路径）
 python/         uv workspace 成员（离线工具包 dialectic-tools：数据处理/评测/embedding 管线，
@@ -92,11 +91,11 @@ Node 运行时启动时自动执行 `runMigrations()`（幂等，应用 `package
 - **DB 连接工厂**：查询层只从 `./connection` import `getDb()`，由打包期重定向决定实现。
 - **neon-http 限制**：每查询一次 HTTP 往返、不支持交互式事务——代码不得依赖事务。多步写入（如积分「改余额 + 记流水」）必须合并为单条 CTE SQL（见 `apps/server/queries/credits.ts`），单语句在 PG 中天然原子。
 - **布尔与外键**：布尔字段用原生 `boolean`（0001 迁移已从 `bool_text` 枚举转换存量数据）；表间关联均带 `references()` 外键（删除行为：所属数据 cascade，可选关联如 `agents.aiConfigId` set null）——新增字段沿用这两个模式。
-- **tRPC 约定**：过程用 `apps/server/middleware.ts` 的 `publicQuery` / `authedQuery`（要求登录）/ `adminQuery`（要求 role=admin）；序列化器 superjson；根 router 在 `apps/server/router.ts` 注册后前端 `trpc.<router>.<proc>` 即可用（前端经 `@dialectic/server/router` 导入 `AppRouter` 类型，纯类型推导，无需代码生成）。
+- **tRPC 约定**：过程用 `apps/server/middleware.ts` 的 `publicQuery` / `authedQuery`（要求登录）/ `capabilityQuery(cap)`（能力门禁）/ `moderatorQuery` / `adminQuery`；**RBAC 能力矩阵**见 `packages/contracts/rbac.ts` 与 `docs/rbac-design.md`——角色（user/moderator/admin）是能力的命名集合，门禁按能力判定，新增特权动作须落 `admin_audit_logs` 审计（角色/配额变更与审计合并单条 CTE，见 `queries/admin.ts`）。序列化器 superjson；根 router 在 `apps/server/router.ts` 注册后前端 `trpc.<router>.<proc>` 即可用（前端经 `@dialectic/server/router` 导入 `AppRouter` 类型，纯类型推导，无需代码生成）。
 - **内容审核（先审后发）**：UGC/AIGC 写路径（`createTopic` / `postArgument` / `registerLocal` / `saveAgentArgument`）统一经 `apps/server/moderation` 的 `assertContentAllowed`；所有判定落 `moderation_logs`。词表只收无歧义违规词——议题性词汇（如「赌博合法化」）严禁入 block，防误伤辩题。
 - **限流**：`apps/server/lib/ratelimit.ts` 内存滑动窗口，在 `boot.ts` 对 `/api/trpc/*` 分桶（auth 10/min、写 30/min、兜底 300/min）；**按过程逐个计费**——httpBatchLink 批量请求（路径 `/api/trpc/a,b,c`）逐过程计桶，任一超限整体 429 + Retry-After；单请求过程数上限 `MAX_BATCH=10`，超出或解析为空直接 400。身份：登录用户按 unionId；匿名按 IP——**可信代理边界**：Workers 运行时采信平台注入的 `cf-connecting-ip`，Node 仅在 `TRUSTED_PROXY=true` 时采信 `x-forwarded-for`，否则用 socket 对端地址，防伪造头部绕限流。Workers 上是单 isolate 近似限流。
 - **健康检查**：`/api/health` 是 liveness + 诊断（驱动类型、表清单）；`/api/health/ready` 是 readiness——DB 可达且已应用迁移数与 `migrations/` journal 一致才 200，否则 503（Workers 无文件系统，迁移校验跳过）。生产（NODE_ENV=production）启动 fail-fast：缺 `APP_SECRET`/`DATABASE_URL` 直接抛错拒启动。
-- **OWNER_UNION_ID**：配置后首个登录用户获得 admin 角色。
+- **OWNER_UNION_ID**：配置后该 unionId 用户登录即获 admin 角色；owner 角色不可被变更，admin 档的授予/撤销仅限 owner（见 `docs/rbac-design.md` §二）。
 
 ## 代码风格
 
@@ -128,7 +127,7 @@ Node 运行时启动时自动执行 `runMigrations()`（幂等，应用 `package
 
 `vitest`（`vitest.config.ts`，node 环境，仅收 `apps/server/**/*.test.ts` / `*.spec.ts`；`maxWorkers: 4` 限制并行——每个 DB 测试文件各起一个 PGlite WASM 实例）。`pnpm test:coverage` 跑 v8 覆盖率（text + html，输出到 `coverage/`，已入 gitignore/eslint ignore）。
 
-现有测试位于 `apps/server/`：boot（入口层：health/readiness/tRPC 挂载/404/会话 Cookie/限流 429/batch 上限 400/按过程计费）、auth（JWT）、local-auth（PBKDF2）、ai-crypto（AES-GCM）、middleware（三级过程鉴权）、context（会话 cookie 解析）、routers + routers-errors（经真实 appRouter 的 caller 调用，含 agent/chat/friend/invite/ai 错误分支与 baseUrl 校验）、og（OpenGraph 纯函数）、migration（0001 对旧 schema 存量数据的转换）、agent-chain（Agent 全链路 + chat 双落库，本地 stub Ollama provider）、seed-demo、daily-hot、credits 与 `queries-*.test.ts`（debate/feed/agents/ai-config/social/chat/users/reports 查询层，含配额与默认配置并发用例）。查询层测试统一经 `apps/server/test-utils.ts` 的 `setupTestDb()`：临时目录 PGlite + 全量迁移，文件间天然隔离。新增测试同样放在 `apps/server/` 下。worker.ts 不进单测，由 `scripts/smoke-test-worker.mjs` 覆盖（含 OG 注入、举报、限流 429 断言，需 `SMOKE_DATABASE_URL` 指向 Neon 兼容端点）；`/api/health` 端点报告驱动类型与表清单。整体语句覆盖 ≥ 65%（B1 出口标准）。
+现有测试位于 `apps/server/`，**与被测模块同目录**：根部为入口/框架级（boot 入口层：health/readiness/tRPC 挂载/404/会话 Cookie/限流 429/batch 上限 400/按过程计费；middleware 三级过程鉴权；context 会话 cookie 解析；migration 0001 对旧 schema 存量数据的转换；agent-chain Agent 全链路 + chat 双落库（本地 stub Ollama provider）；seed-demo；rbac 能力矩阵）；`auth/`（session JWT、local-auth PBKDF2）；`routers/`（app-router + errors：经真实 appRouter 的 caller 调用，含 agent/chat/friend/invite/ai 错误分支与 baseUrl 校验）；`lib/`（ratelimit 滑动窗口、og OpenGraph 纯函数）；`queries/`（admin/agents/ai-config/ai-crypto/chat/credits/daily-hot/debate/feed/reports/social/users，含配额与默认配置并发用例）。DB 测试统一经 `apps/server/test-utils.ts` 的 `setupTestDb()`：临时目录 PGlite + 全量迁移，文件间天然隔离。新增测试放在 `apps/server/` 下、与被测模块同目录。worker.ts 不进单测，由 `scripts/smoke-test-worker.mjs` 覆盖（含 OG 注入、举报、限流 429 断言，需 `SMOKE_DATABASE_URL` 指向 Neon 兼容端点）；`/api/health` 端点报告驱动类型与表清单。整体语句覆盖 ≥ 65%（B1 出口标准）。
 
 浏览器 E2E 在 `e2e/`（Playwright）：`pnpm e2e` 自动起 3101 端口 dev server（`PGLITE_PATH=.pglite-e2e` 独立库，不影响开发库），覆盖注册→发议题→发言→认同→举报与未登录跳登录→注册回跳两条链路；CI 中与单测分列（`.github/workflows/ci.yml` 的 e2e job）。WSL 无免密 sudo 时用 `scripts/e2e-browser-deps.sh` 解包系统依赖。
 

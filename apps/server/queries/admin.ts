@@ -1,0 +1,160 @@
+/**
+ * 管理查询层 — 用户列表、角色变更（含审计）、审计日志
+ *
+ * 角色/配额变更与审计落痕合并为单条 CTE：neon-http 不支持交互式事务，
+ * 单语句在 PG 中天然原子（项目既有模式，见 queries/credits.ts）。
+ */
+import { and, desc, eq, ilike, lt, or, sql } from "drizzle-orm";
+import { TRPCError } from "@trpc/server";
+import type { UserRole } from "@dialectic/contracts/rbac";
+import { schema } from "./active";
+import { getDb } from "./connection";
+import { rowsOf } from "./db";
+import { env } from "../lib/env";
+
+const { users, adminAuditLogs } = schema;
+
+/** 管理视角用户 DTO（收窄：不含 passwordHash/email） */
+export async function listUsers(opts?: {
+  cursor?: number;
+  limit?: number;
+  query?: string;
+}) {
+  const limit = Math.min(Math.max(opts?.limit ?? 20, 1), 50);
+  const conditions = [
+    opts?.cursor ? lt(users.id, opts.cursor) : undefined,
+    opts?.query
+      ? or(
+          ilike(users.name, `%${opts.query}%`),
+          ilike(users.unionId, `%${opts.query}%`)
+        )
+      : undefined,
+  ];
+
+  const rows = await getDb()
+    .select({
+      id: users.id,
+      unionId: users.unionId,
+      name: users.name,
+      avatar: users.avatar,
+      role: users.role,
+      credits: users.credits,
+      freeAgentQuota: users.freeAgentQuota,
+      createdAt: users.createdAt,
+      lastSignInAt: users.lastSignInAt,
+    })
+    .from(users)
+    .where(and(...conditions))
+    .orderBy(desc(users.id))
+    .limit(limit + 1);
+
+  const hasMore = rows.length > limit;
+  const items = hasMore ? rows.slice(0, limit) : rows;
+  return {
+    items,
+    nextCursor: hasMore ? items[items.length - 1].id : null,
+  };
+}
+
+/**
+ * 变更用户角色并落审计（单条 CTE 原子写）。约束（docs/rbac-design.md §二）：
+ * - 不能改自己；owner 的角色不可被任何人变更
+ * - admin 档的授予/撤销仅限 owner 本人操作
+ * - 其余（user ↔ moderator）任何 admin 可改（过程门禁保证调用者是 admin）
+ */
+export async function setUserRole(data: {
+  actor: { id: number; unionId: string };
+  targetUserId: number;
+  role: UserRole;
+}) {
+  const target = await getDb()
+    .select({
+      id: users.id,
+      unionId: users.unionId,
+      role: users.role,
+    })
+    .from(users)
+    .where(eq(users.id, data.targetUserId))
+    .limit(1)
+    .then(rows => rows.at(0));
+
+  if (!target) {
+    throw new TRPCError({ code: "NOT_FOUND", message: "User not found" });
+  }
+  if (target.id === data.actor.id) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "Cannot change your own role",
+    });
+  }
+  const actorIsOwner = data.actor.unionId === env.ownerUnionId;
+  if (target.unionId === env.ownerUnionId) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "The owner's role cannot be changed",
+    });
+  }
+  if ((data.role === "admin" || target.role === "admin") && !actorIsOwner) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "Only the owner can grant or revoke admin",
+    });
+  }
+  if (target.role === data.role) {
+    return { id: target.id, role: target.role }; // 幂等
+  }
+
+  const detail = JSON.stringify({ from: target.role, to: data.role });
+  const result = await getDb().execute(sql`
+    WITH updated AS (
+      UPDATE users SET role = ${data.role}, "updatedAt" = now()
+      WHERE id = ${target.id}
+      RETURNING id
+    )
+    INSERT INTO admin_audit_logs ("actorId", "action", "targetType", "targetId", "detail")
+    SELECT ${data.actor.id}, 'users.setRole', 'user', id, ${detail}
+    FROM updated
+    RETURNING "targetId"
+  `);
+  if (rowsOf(result).length === 0) {
+    throw new TRPCError({ code: "NOT_FOUND", message: "User not found" });
+  }
+  return { id: target.id, role: data.role };
+}
+
+/** 写一条审计记录（content.remove 等 P3 动作的公共入口） */
+export async function writeAuditLog(data: {
+  actorId: number;
+  action: string;
+  targetType?: string;
+  targetId?: number;
+  detail?: string;
+}) {
+  await getDb().insert(adminAuditLogs).values({
+    actorId: data.actorId,
+    action: data.action,
+    targetType: data.targetType,
+    targetId: data.targetId,
+    detail: data.detail,
+  });
+}
+
+export async function listAuditLogs(opts?: {
+  cursor?: number;
+  limit?: number;
+}) {
+  const limit = Math.min(Math.max(opts?.limit ?? 20, 1), 50);
+  const rows = await getDb()
+    .select()
+    .from(adminAuditLogs)
+    .where(opts?.cursor ? lt(adminAuditLogs.id, opts.cursor) : undefined)
+    .orderBy(desc(adminAuditLogs.id))
+    .limit(limit + 1);
+
+  const hasMore = rows.length > limit;
+  const items = hasMore ? rows.slice(0, limit) : rows;
+  return {
+    items,
+    nextCursor: hasMore ? items[items.length - 1].id : null,
+  };
+}

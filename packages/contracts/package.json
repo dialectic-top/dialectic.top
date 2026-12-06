@@ -5,6 +5,7 @@
   "exports": {
     "./constants": "./constants.ts",
     "./errors": "./errors.ts",
+    "./rbac": "./rbac.ts",
     "./types": "./types.ts"
   },
   "dependencies": {

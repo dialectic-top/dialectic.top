@@ -1,6 +1,6 @@
 import type { FetchCreateContextFnOptions } from "@trpc/server/adapters/fetch";
 import type { User } from "@dialectic/db/schema";
-import { authenticateRequest } from "./auth";
+import { authenticateRequest } from "./auth/session";
 
 export type TrpcContext = {
   req: Request;

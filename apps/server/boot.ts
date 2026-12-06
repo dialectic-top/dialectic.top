@@ -14,12 +14,12 @@ import {
   procsFromPathname,
   bucketNameForProc,
 } from "./lib/ratelimit";
-import { verifySessionToken } from "./auth";
+import { verifySessionToken } from "./auth/session";
 import { Session } from "@dialectic/contracts/constants";
 import {
   createGithubCallbackHandler,
   createGithubStartHandler,
-} from "./local-auth";
+} from "./auth/local-auth";
 import { Paths } from "@dialectic/contracts/constants";
 
 const app = new Hono<{ Bindings: HttpBindings }>();
