@@ -103,7 +103,8 @@ SSE（Server-Sent Events）单向推送即可满足围观，不上 WebSocket：
 
 - `GET /api/matches/:id/stream`：发言流、回合切换、计时、投票实况、状态机迁移
 - 写操作仍走 tRPC（发言提交、投票、建房）
-- Workers 侧经 Durable Object 扇出；Node 侧内存 EventEmitter
+- 扇出：Node 侧内存 EventEmitter；Workers 侧 isolate 内 EventEmitter + DB 补发兜底（2026-12-19 裁决，见 `docs/realtime-layer-selection.md`——DO 只承载对局引擎，不做扇出）
+- 通道基建随一期建设，space S3 聊天室直接复用；匿名可围观公开对局，治理/成员事件仅登录
 
 ---
 

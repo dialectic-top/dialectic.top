@@ -101,7 +101,7 @@ spaceId: bigint?                   // 空间级治理动作记录发生地；站
 ## 六、聊天室（S3）的前置影响
 
 - Room 挂 `spaceId`，房间级门禁复用空间角色（space moderator 同时是房间管理），**不再发明第三层角色**
-- 实时基础设施选型是 S3 的开门决策：Workers 走 Durable Objects + WebSocket，Node 走 ws gateway——`docs/arena-redesign.md` §六已有初步方向，S3 开工前先定这个
+- 实时基础设施选型是 S3 的开门决策——**已裁决（2026-12-19）：选方案 A（SSE 下行 + tRPC 上行），不引入 DO 做扇出，详见 `docs/realtime-layer-selection.md`**。本文档此前沿用的「DO + WebSocket」表述作废，以选型文档为准
 - 房间内的发言治理（撤回/禁言）复用空间级 `content.remove` / 全局 `users.mute`，不新增房间级制裁
 
 ## 七、分期实施
